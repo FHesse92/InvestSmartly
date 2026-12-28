@@ -1,0 +1,149 @@
+"""Penguin's Money: pick a company, search for competitors, compare prices and accounts.
+
+Run this file to start the program. It opens the GUI in your browser.
+Needs Python 3.8 or newer and an internet connection. The competitor search and
+the explanations also need Ollama; Local_AI.py explains the setup.
+
+Main.py                starts the program and connects the GUI to the data
+Yahoo_Finance.py       all calls to Yahoo Finance
+Fundamentals.py        calculates key figures such as the P/E ratio
+Interpretation.py      lets the AI put the key figures into words
+Competitor_Search.py   finds competitors
+Period_Analysis.py     finds and explains the key dates of a selected period
+News_Search.py         finds news articles
+Local_AI.py            talks to the AI on this computer (Ollama)
+GUI.html               what you see in the browser
+Penguin.svg, .ico      the icon in the program, and for a Windows shortcut
+"""
+import json
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qsl, urlsplit
+
+import Competitor_Search
+import Fundamentals
+import Interpretation
+import Local_AI
+import Period_Analysis
+import Yahoo_Finance
+
+FOLDER = Path(__file__).resolve().parent
+HOST = "127.0.0.1"  # reachable from this computer only
+PORTS = range(8765, 8785)  # the first free one is used
+
+
+def explain_day(args):
+    """Turn the GUI's text values into numbers and ask for an explanation."""
+    market_change = args.get("market_change")
+    return Period_Analysis.explain_day(
+        args["symbol"], args["name"], args["date"], float(args["change"]),
+        args.get("market", ""), float(market_change) if market_change else None)
+
+
+def answer_question(args):
+    """Hand a question about the key figures to the AI."""
+    return Interpretation.answer(
+        args.get("question", ""), json.loads(args.get("companies", "[]")),
+        args.get("background", ""), json.loads(args.get("history", "[]")))
+
+
+# What the GUI can ask for: address -> function that returns the answer
+DATA_REQUESTS = {
+    "/api/history": lambda args: Yahoo_Finance.get_price_history(args.get("symbol", "")),
+    "/api/fundamentals": lambda args: Fundamentals.get_fundamentals(
+        args.get("symbol", ""), args.get("industry", "")),
+    "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
+    "/api/question": answer_question,
+    "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
+    "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
+    "/api/competitors": lambda args: Competitor_Search.find_competitors(
+        args.get("request", ""), args.get("company", "")),
+    "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
+        args.get("symbols", "").split(","), args.get("start", ""), args.get("end", "")),
+    "/api/explain_day": explain_day,
+}
+
+# Problems that are shown to the user in plain words
+KNOWN_PROBLEMS = (
+    Yahoo_Finance.YahooError, Competitor_Search.SearchError, Local_AI.AIError, Period_Analysis.PeriodError,
+    Interpretation.InterpretationError)
+
+
+class RequestHandler(BaseHTTPRequestHandler):
+    """Answers the browser: sends the GUI page and the data it asks for."""
+
+    def do_GET(self):
+        host = (self.headers.get("Host") or "").split(":")[0]
+        if host not in (HOST, "localhost"):  # ignore requests from other websites
+            return self.send_json(403, {"error": "Not allowed"})
+
+        url = urlsplit(self.path)
+        if url.path == "/":
+            return self.send(200, (FOLDER / "GUI.html").read_bytes(), "text/html; charset=utf-8")
+        if url.path == "/Penguin.svg":
+            return self.send(200, (FOLDER / "Penguin.svg").read_bytes(), "image/svg+xml")
+        if url.path not in DATA_REQUESTS:
+            return self.send_json(404, {"error": "Not found"})
+        try:
+            self.send_json(200, DATA_REQUESTS[url.path](dict(parse_qsl(url.query))))
+        except KNOWN_PROBLEMS as error:
+            self.send_json(502, {"error": str(error)})
+        except (KeyError, ValueError):
+            self.send_json(400, {"error": "Something in this request was missing or unreadable."})
+
+    def send_json(self, status, content):
+        self.send(status, json.dumps(content).encode("utf-8"), "application/json")
+
+    def send(self, status, body, content_type):
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+        except ConnectionError:
+            pass  # the browser tab was closed or reloaded
+
+    def log_message(self, *args):
+        pass  # keep the program window quiet
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = False
+
+
+def start_server():
+    """Start on the first free port."""
+    for port in PORTS:
+        try:
+            return Server((HOST, port), RequestHandler)
+        except OSError:
+            continue
+    raise SystemExit("No free port found. Restart the computer and try again.")
+
+
+def main():
+    for name in ("GUI.html", "Penguin.svg"):
+        if not (FOLDER / name).exists():
+            input(name + " is missing. Keep all files in the same folder. Press Enter to close.")
+            return
+
+    server = start_server()
+    address = "http://%s:%d/" % (HOST, server.server_port)
+    print("Penguin's Money is running at", address)
+    print("Keep this window open while you use it. Close it to stop.")
+    threading.Timer(0.5, webbrowser.open, [address]).start()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

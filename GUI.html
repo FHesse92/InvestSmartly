@@ -1,0 +1,2528 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Penguin's Money</title>
+    <link rel="icon" type="image/svg+xml" href="/Penguin.svg" />
+    <style>
+      :root {
+        /* Colours: first value for light mode, second for dark mode */
+        color-scheme: light dark;
+        --page: light-dark(#f0f8f2, #101a14); /* main area */
+        --side: light-dark(#cde8d5, #17291e); /* left column */
+        --bg: light-dark(#ffffff, #1a2820); /* buttons and fields */
+        --ink: light-dark(#13241a, #e8f1eb); /* text */
+        --dim: light-dark(#47594e, #a3b8aa); /* small text */
+        --line: light-dark(#bcd6c4, #34493c); /* borders and grid */
+        --acc: light-dark(#17703d, #7fd3a0); /* selected buttons */
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font:
+          15px/1.45 "Segoe UI",
+          system-ui,
+          sans-serif;
+        display: grid;
+        grid-template-columns: 310px minmax(0, 1fr) auto;
+        height: 100vh;
+      }
+      aside {
+        background: var(--side);
+        padding: 20px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+      }
+      #brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 6px;
+      }
+      /* Fundamentals view */
+      body.fund .prices,
+      body:not(.fund) #fund {
+        display: none;
+      }
+      #fund h2 {
+        font-size: 19px;
+        margin: 28px 0 10px;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      #fTable td:first-child {
+        min-width: 210px;
+        position: sticky;
+        left: 0;
+        background: var(--page);
+      }
+      #fTable .how {
+        min-height: 0;
+        padding: 2px 0;
+        border: 0;
+        background: none;
+        color: var(--acc);
+        font-size: 13px;
+      }
+      #fTable .more td {
+        position: static;
+        text-align: left;
+        background: var(--bg);
+        padding: 14px 16px;
+      }
+      .explain {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+        gap: 14px 28px;
+      }
+      .explain h4 {
+        margin: 0 0 4px;
+        font-size: 14px;
+      }
+      .explain p {
+        margin: 4px 0;
+        max-width: 62ch;
+      }
+      .eq {
+        margin: 6px 0;
+        line-height: 1.3;
+      }
+      .eq sup {
+        white-space: nowrap;
+      }
+      .frac {
+        display: inline-flex;
+        flex-direction: column;
+        vertical-align: middle;
+        text-align: center;
+        margin: 0 4px;
+      }
+      .frac span:first-child {
+        border-bottom: 1px solid var(--ink);
+        padding: 0 6px 2px;
+      }
+      .frac span:last-child {
+        padding: 2px 6px 0;
+      }
+      #fTable td {
+        vertical-align: top;
+      }
+      #fHelp {
+        max-width: 80ch;
+        margin: 8px 0;
+      }
+      #aiText {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 14px 18px;
+        margin: 12px 0;
+      }
+      #aiAsk {
+        margin: 12px 0 18px;
+        max-width: 860px;
+      }
+      #aiAsk textarea {
+        flex: 1 1 280px;
+        width: auto;
+      }
+      #aiIdeas {
+        margin-top: 8px;
+      }
+      #aiIdeas button {
+        min-height: 0;
+        padding: 4px 10px;
+        font-size: 13px;
+        color: var(--acc);
+        text-align: left;
+      }
+      #aiTalk section {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 12px 18px;
+        margin: 10px 0;
+      }
+      #aiTalk p {
+        margin: 6px 0;
+        max-width: 80ch;
+      }
+      #aiText p,
+      #aiText ul {
+        margin: 6px 0;
+        max-width: 80ch;
+      }
+      #aiText h3 {
+        font-size: 15px;
+        margin: 14px 0 2px;
+      }
+      #fTable td small {
+        display: block;
+      }
+      #fTable .group td {
+        font-weight: 700;
+        padding-top: 16px;
+      }
+      #fTable th span {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #fTable td.none {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      #fNotes p {
+        margin: 8px 0 0;
+      }
+      #fBars {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 14px;
+      }
+      #fBars section {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 12px 14px;
+      }
+      #fBars h3 {
+        font-size: 15px;
+        margin: 0;
+      }
+      .bar {
+        display: grid;
+        grid-template-columns: 108px 1fr 58px;
+        gap: 8px;
+        align-items: center;
+        margin-top: 7px;
+        font-size: 13px;
+      }
+      .bar span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bar b {
+        text-align: right;
+        font-weight: 600;
+      }
+      .bar div {
+        height: 14px;
+        position: relative;
+      }
+      .bar div i {
+        position: absolute;
+        inset: 0 auto 0 auto;
+        border-radius: 3px;
+        min-width: 2px;
+      }
+      #fPick {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 10px;
+      }
+      .fChart svg {
+        height: 320px;
+        cursor: default;
+      }
+      /* Right column: explanation of a selected period */
+      #why {
+        width: 350px;
+        background: var(--side);
+        padding: 20px 16px;
+        overflow: auto;
+        overflow-wrap: anywhere;
+      }
+      #why[hidden] {
+        display: none;
+      }
+      #why h2 {
+        font-size: 17px;
+        margin: 0;
+      }
+      #why header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 8px;
+      }
+      #why p {
+        margin: 6px 0;
+      }
+      #why a {
+        color: var(--acc);
+      }
+      #why ul {
+        margin: 4px 0;
+        padding-left: 18px;
+        font-size: 13px;
+      }
+      #why section {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin: 10px 0;
+      }
+      #svg {
+        cursor: crosshair;
+        user-select: none;
+      }
+      @media (max-width: 1150px) {
+        #why {
+          position: fixed;
+          inset: 0 0 0 auto;
+          box-shadow: 0 0 20px #0005;
+        }
+      }
+      main {
+        padding: 20px 24px;
+        overflow: auto;
+      }
+      label.h,
+      h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 6px 0 0;
+      }
+      input[type="text"],
+      input[type="date"],
+      textarea,
+      button {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 10px;
+        min-height: 38px;
+      }
+      input[type="text"],
+      textarea {
+        width: 100%;
+      }
+      textarea {
+        resize: vertical;
+        display: block;
+      }
+      #ask {
+        display: grid;
+        gap: 8px;
+      }
+      #note.bad {
+        color: light-dark(#b3261e, #ff9a92);
+      }
+      #picked[hidden] {
+        display: none;
+      }
+      #picked button {
+        margin-left: auto;
+      }
+      .hit {
+        display: flex;
+      }
+      .hit button:last-child {
+        flex: none;
+        width: auto !important;
+        color: var(--acc);
+      }
+      #peers span small {
+        display: block;
+      }
+      button {
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--acc);
+        color: var(--bg);
+        border-color: var(--acc);
+      }
+      :focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: 1px;
+      }
+      #hits {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        max-height: 260px;
+        overflow: auto;
+        flex: none;
+      }
+      #hits:empty {
+        display: none;
+      }
+      #hits button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-radius: 0;
+        background: none;
+      }
+      #hits button:hover,
+      #hits button:focus {
+        background: var(--side);
+      }
+      small,
+      .dim {
+        color: var(--dim);
+        font-size: 13px;
+      }
+      #peers {
+        overflow: auto;
+        flex: 1;
+        min-height: 120px;
+      }
+      #peers label {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        padding: 6px 4px;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+      #peers label:hover {
+        background: var(--bg);
+      }
+      #peers input {
+        width: 17px;
+        height: 17px;
+        accent-color: var(--acc);
+        flex: none;
+      }
+      #peers small {
+        margin-left: auto;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      h1 {
+        font-size: 28px;
+        line-height: 1.1;
+        margin: 0 0 4px;
+      }
+      #bar {
+        margin: 14px 0 8px;
+        gap: 8px 18px;
+      }
+      .seg {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      #plot {
+        position: relative;
+        height: max(320px, calc(100vh - 400px));
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      svg text {
+        fill: var(--dim);
+        font-size: 13px;
+      }
+      #tip {
+        position: absolute;
+        top: 8px;
+        pointer-events: none;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 11px;
+        font-size: 13px;
+        box-shadow: 0 3px 12px #0003;
+        white-space: nowrap;
+      }
+      #tip div {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #tip b {
+        margin-left: auto;
+        padding-left: 14px;
+      }
+      i.k {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        flex: none;
+        display: inline-block;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 12px;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--line);
+        font-variant-numeric: tabular-nums;
+      }
+      th {
+        font-size: 13px;
+        color: var(--dim);
+        font-weight: 600;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td i {
+        margin-right: 8px;
+        vertical-align: -1px;
+      }
+      #msg {
+        min-height: 20px;
+      }
+      #err {
+        color: light-dark(#b3261e, #ff9a92);
+      }
+      @media (max-width: 760px) {
+        body {
+          display: block;
+          height: auto;
+        }
+        #peers {
+          max-height: 260px;
+        }
+        #plot {
+          height: 360px;
+        }
+        #why {
+          position: static;
+          width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <div id="brand"><img src="/Penguin.svg" alt="" width="52" height="52" /> Penguin's Money</div>
+      <label class="h" for="q">1. Choose a company</label>
+      <input id="q" type="text" autocomplete="off" placeholder="Type a name, e.g. Trane" />
+      <div id="hits"></div>
+      <form id="ask">
+        <label class="h" for="want">2. Search for companies to compare</label>
+        <textarea id="want" rows="2" maxlength="300"></textarea>
+        <button id="go">Search</button>
+      </form>
+      <div id="note" class="dim" role="status"></div>
+      <div class="row" id="picked"><small id="cnt"></small><button id="clr">Clear all</button></div>
+      <div id="peers"></div>
+    </aside>
+    <main>
+      <h1 id="t"></h1>
+      <div class="dim" id="sub"></div>
+      <div class="row" id="bar">
+        <div class="seg" id="view">
+          <button data-v="idx">Compare growth</button><button data-v="price">Share price</button
+          ><button data-v="fund">Fundamentals</button>
+        </div>
+        <div class="seg prices" id="rng"></div>
+        <label class="row prices">From <input type="date" id="from" min="1970-01-01" /></label>
+        <label class="row prices"><input type="checkbox" id="div" /> Include dividends</label>
+        <label class="row prices"><input type="checkbox" id="fx" /> Convert to euro</label>
+        <label class="row prices"><input type="checkbox" id="log" /> Log scale</label>
+        <button id="reset" title="Clears all companies and settings">Reset</button>
+      </div>
+      <div id="msg" class="dim" role="status"></div>
+      <div id="err" role="alert"></div>
+      <div class="dim prices">Drag across the chart to select a period and find out what happened.</div>
+      <div id="plot" class="prices">
+        <svg id="svg" role="img" aria-label="Share price chart"></svg>
+        <div id="tip" hidden></div>
+      </div>
+      <div style="overflow-x: auto" class="prices">
+        <table>
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Latest price</th>
+              <th>Change over period</th>
+              <th>Average per year</th>
+              <th>Largest fall</th>
+            </tr>
+          </thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+      <div id="fund">
+        <div class="row">
+          <button id="aiGo">AI interpretation</button>
+          <span id="aiNote" class="dim" role="status"></span>
+        </div>
+        <div id="aiText" hidden></div>
+        <div id="aiTalk"></div>
+        <form id="aiAsk">
+          <label class="h" for="aiQ">Ask the AI about a figure or the interpretation</label>
+          <div class="row">
+            <textarea id="aiQ" rows="2" maxlength="500"></textarea>
+            <button id="aiSend">Ask</button>
+          </div>
+          <div class="row" id="aiIdeas"></div>
+          <div id="aiAskNote" class="dim" role="status"></div>
+        </form>
+        <div id="fTable" class="scroll"></div>
+        <div id="fNotes" class="dim"></div>
+        <h2>Compared today</h2>
+        <div id="fBars"></div>
+        <h2>Over the years</h2>
+        <div class="row">
+          <label for="fPick">Figure</label>
+          <select id="fPick"></select>
+        </div>
+        <p id="fHelp" class="dim"></p>
+        <div class="fChart"><svg id="fTrend" role="img" aria-label="Key figure over the years"></svg></div>
+        <h2 id="fMapTitle"></h2>
+        <div class="fChart">
+          <svg id="fMap" role="img" aria-label="Price compared with profitability"></svg>
+        </div>
+        <div id="fMapNote" class="dim"></div>
+      </div>
+      <p class="dim">
+        Data: Yahoo Finance, for personal use; prices can be delayed or contain errors. Past performance
+        doesn't predict future results.
+      </p>
+    </main>
+    <aside id="why" hidden>
+      <header>
+        <h2 id="whyTitle"></h2>
+        <button id="whyClose" aria-label="Close">✕</button>
+      </header>
+      <div id="whyFacts"></div>
+      <button id="whyGo">Explain with news</button>
+      <p id="whyNote" class="dim" role="status"></p>
+      <div id="whyDays"></div>
+    </aside>
+    <script type="module">
+      const $ = (i) => document.getElementById(i),
+        DAY = 864e5;
+      const COL = matchMedia("(prefers-color-scheme:dark)").matches
+        ? [
+            "#7db8f5",
+            "#ff9d5c",
+            "#5fd39a",
+            "#f58ac0",
+            "#e3c94f",
+            "#b59bf5",
+            "#58d0d8",
+            "#ff8a80",
+            "#b8c26a",
+            "#c9a28a",
+          ]
+        : [
+            "#0b57a4",
+            "#d9580d",
+            "#14804a",
+            "#c2307c",
+            "#9a7700",
+            "#6b46c1",
+            "#0a8089",
+            "#c62828",
+            "#66701a",
+            "#7b513a",
+          ];
+      const el = (t, p = {}, ...k) => {
+        const e = Object.assign(document.createElement(t), p);
+        e.append(...k);
+        return e;
+      };
+      // ---- What the user has selected (remembered in the browser) ----
+      let S = {
+        main: "", // symbol of the chosen company
+        sel: [], // symbols added for comparison
+        found: [], // symbols from the last competitor search
+        info: {}, // symbol -> name, exchange and industry
+        view: "idx",
+        manual: false,
+        range: "10",
+        from: "",
+        div: false,
+        fx: false, // false = company currency, true = euro
+        log: false,
+        saved: 2, // version of these saved settings
+      };
+      const DEFAULTS = structuredClone(S);
+      const today = () => new Date().toISOString().slice(0, 10);
+      const validDate = (d) =>
+        /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)) && d >= "1970-01-01" && d <= today();
+      try {
+        const old = JSON.parse(localStorage.stockcompare2 || "{}");
+        S = { ...S, saved: old.main ? 0 : 2, ...old };
+        // Settings saved by older versions: euro was the default and had its own view
+        if (!(S.view in { idx: 1, price: 1, fund: 1 }) || !S.saved) {
+          S.fx = false;
+          if (S.view !== "idx") S.view = "price";
+        }
+        S.saved = 2;
+        // If drawing the chart failed last time, keep the companies but reset the view
+        if (localStorage.stockcompare_drawing)
+          S = { ...DEFAULTS, main: S.main, sel: S.sel, found: S.found, info: S.info };
+        delete localStorage.stockcompare_drawing;
+      } catch {}
+      if (!validDate(S.from)) S.from = "";
+      const save = () => {
+        const used = [S.main, ...S.sel, ...S.found];
+        for (const s in S.info) if (!used.includes(s)) delete S.info[s];
+        try {
+          localStorage.stockcompare2 = JSON.stringify(S);
+        } catch {}
+      };
+      const nameOf = (s) => S.info[s]?.name || s;
+      // ---- Prices, from Main.py ----
+      const data = {},
+        errs = {},
+        slot = {};
+      const colour = (s) => COL[slot[s] % COL.length];
+      function slots() {
+        const on = [S.main, ...S.sel].filter(Boolean);
+        for (const s in slot) if (!on.includes(s)) delete slot[s];
+        for (const s of on)
+          if (!(s in slot)) {
+            let i = 0;
+            while (Object.values(slot).includes(i)) i++;
+            slot[s] = i;
+          }
+      }
+      async function api(u) {
+        let r;
+        try {
+          r = await fetch(u);
+        } catch {
+          throw Error("The program is no longer running. Start it again, then reload this page.");
+        }
+        const j = await r.json();
+        if (!r.ok) throw Error(j.error || "Request failed");
+        return j;
+      }
+      const pend = {};
+      const load = (s, url = "/api/history?symbol=" + encodeURIComponent(s)) =>
+        data[s]
+          ? Promise.resolve()
+          : (pend[s] ??= api(url)
+              .then(
+                (j) => {
+                  data[s] = j;
+                  delete errs[s];
+                },
+                (e) => {
+                  errs[s] = e.message;
+                },
+              )
+              .finally(() => delete pend[s]));
+      // Exchange rates are kept beside the share prices, under names such as 'rate USD'
+      const loadRate = (c) => load("rate " + c, "/api/exchange_rate?currency=" + encodeURIComponent(c));
+      const at = (T, d) => {
+        let a = 0,
+          b = T.length - 1,
+          r = -1;
+        while (a <= b) {
+          const m = (a + b) >> 1;
+          if (T[m] <= d) {
+            r = m;
+            a = m + 1;
+          } else b = m - 1;
+        }
+        return r;
+      };
+      function series(s, div, eur) {
+        const d = data[s],
+          c = d.currency;
+        let T = d.days,
+          V = div ? d.adjusted : d.close;
+        if (eur && c !== "EUR") {
+          const f = data["rate " + c];
+          if (!f) return null;
+          const t = [],
+            w = [];
+          T.forEach((x, i) => {
+            const k = at(f.days, x);
+            if (k >= 0) {
+              t.push(x);
+              w.push(V[i] / f.close[k]);
+            }
+          });
+          T = t;
+          V = w;
+        }
+        return { T, V };
+      }
+      // ---- Refresh the screen ----
+      let run = 0,
+        shown = null;
+      let lastCompanies = "";
+      async function refresh() {
+        if (lastCompanies !== companies()) {
+          lastCompanies = companies();
+          closePeriod();
+        }
+        save();
+        slots();
+        paint();
+        const me = ++run,
+          on = [S.main, ...S.sel];
+        if (!S.main) {
+          $("sub").textContent = "Choose a company on the left to see its share price.";
+          return;
+        }
+        if (S.view === "fund") {
+          closePeriod();
+          return showFundamentals(me, on);
+        }
+        $("msg").textContent = "Loading prices…";
+        await Promise.all(on.map((s) => load(s)));
+        if (me !== run) return;
+        if (S.fx)
+          await Promise.all(
+            [...new Set(on.filter((s) => data[s]).map((s) => data[s].currency))]
+              .filter((c) => c && c !== "EUR")
+              .map(loadRate),
+          );
+        if (me !== run) return;
+        $("msg").textContent = "";
+        try {
+          localStorage.stockcompare_drawing = "1";
+        } catch {}
+        draw();
+        try {
+          delete localStorage.stockcompare_drawing;
+        } catch {}
+      }
+      function paint() {
+        $("t").textContent = S.sel.length
+          ? "Company Comparison"
+          : S.main
+            ? nameOf(S.main)
+            : "Penguin's Money";
+        document.body.classList.toggle("fund", S.view === "fund" && !!S.main);
+        for (const b of $("view").children) b.setAttribute("aria-pressed", b.dataset.v === S.view);
+        for (const b of $("rng").children) b.setAttribute("aria-pressed", !S.from && b.dataset.r === S.range);
+        if (document.activeElement !== $("from")) $("from").value = S.from; // not while typing
+        $("div").checked = S.div;
+        $("log").checked = S.log;
+        $("fx").checked = S.fx;
+        $("want").placeholder = "Find competitor companies to " + (S.main ? nameOf(S.main) : "Trane");
+        $("cnt").textContent = S.sel.length + " added";
+        $("picked").hidden = !S.sel.length;
+        const list = [...S.sel.filter((s) => !S.found.includes(s)), ...S.found].filter((s) => s !== S.main);
+        const keep = $("peers").scrollTop;
+        $("peers").replaceChildren(
+          ...list.map((s) => {
+            const c = el("input", { type: "checkbox", checked: S.sel.includes(s) });
+            if (c.checked) c.style.accentColor = colour(s);
+            c.dataset.s = s;
+            c.onchange = () => toggle(s, c.checked);
+            const more = [S.info[s]?.industry, S.info[s]?.exchange].filter(Boolean).join(", ");
+            return el("label", {}, c, el("span", {}, nameOf(s), el("small", { textContent: more })));
+          }),
+        );
+        $("peers").scrollTop = keep;
+      }
+      // ---- Choosing companies ----
+      function autoView() {
+        if (!S.manual && S.view !== "fund") S.view = S.sel.length ? "idx" : "price";
+      }
+      function toggle(s, on) {
+        S.sel = S.sel.filter((x) => x !== s);
+        if (on) S.sel.push(s);
+        autoView();
+        refresh();
+        $("peers")
+          .querySelector(`[data-s="${CSS.escape(s)}"]`)
+          ?.focus();
+      }
+      const remember = (x) =>
+        (S.info[x.symbol] = { name: x.name, exchange: x.exchange, industry: x.industry });
+      const closeHits = () => {
+        qn++;
+        clearTimeout(qt);
+        $("q").value = "";
+        $("hits").replaceChildren();
+      };
+      // Make a company the main one; earlier comparisons are cleared
+      function choose(x) {
+        remember(x);
+        if (x.symbol !== S.main) {
+          an++;
+          S.sel = [];
+          S.found = [];
+          note("");
+          $("go").disabled = false;
+        }
+        S.main = x.symbol;
+        S.manual = false;
+        autoView();
+        closeHits();
+        refresh();
+      }
+      let qt,
+        qn = 0,
+        an = 0;
+      // Search box 1: company names, from Yahoo Finance
+      $("q").oninput = () => {
+        const q = $("q").value.trim(),
+          me = ++qn;
+        clearTimeout(qt);
+        if (q.length < 2) return $("hits").replaceChildren();
+        qt = setTimeout(async () => {
+          let list;
+          try {
+            const r = await api("/api/search?q=" + encodeURIComponent(q));
+            list = r.map((x) => {
+              const more = [x.symbol, x.exchange, x.industry].filter(Boolean).join(" · ");
+              const row = el(
+                "div",
+                { className: "hit" },
+                el("button", { onclick: () => choose(x) }, x.name + " ", el("small", { textContent: more })),
+              );
+              if (S.main && x.symbol !== S.main && !S.sel.includes(x.symbol))
+                row.append(
+                  el("button", {
+                    textContent: "+ Add",
+                    ariaLabel: "Add " + x.name + " to the comparison",
+                    onclick: () => {
+                      remember(x);
+                      closeHits();
+                      toggle(x.symbol, true);
+                    },
+                  }),
+                );
+              return row;
+            });
+            if (!list.length) list = [el("small", { textContent: "No listed company found." })];
+          } catch (e) {
+            list = [el("small", { textContent: e.message })];
+          }
+          if (me === qn) $("hits").replaceChildren(...list);
+        }, 300);
+      };
+      $("q").onkeydown = (e) => {
+        if (e.key === "Enter") $("hits").querySelector("button")?.click();
+        if (e.key === "Escape") $("hits").replaceChildren();
+      };
+      // Search box 2: free text, answered by Competitor_Search.py
+      function note(text, bad = false) {
+        $("note").textContent = text;
+        $("note").className = bad ? "bad" : "dim";
+      }
+      $("ask").onsubmit = async (e) => {
+        e.preventDefault();
+        if ($("go").disabled) return;
+        const request = $("want").value.trim() || $("want").placeholder,
+          me = ++an,
+          began = Date.now();
+        $("go").disabled = true;
+        const tick = () =>
+          me === an &&
+          note(
+            `The AI on your computer is searching… ${Math.round((Date.now() - began) / 1000)} s. The first search takes longest.`,
+          );
+        tick();
+        const timer = setInterval(tick, 1000);
+        try {
+          const ask = new URLSearchParams({ request, company: S.main ? nameOf(S.main) : "" });
+          const r = await api("/api/competitors?" + ask);
+          if (me !== an) return;
+          const list = r.companies.filter((x) => x.symbol !== S.main);
+          list.forEach(remember);
+          S.found = list.map((x) => x.symbol);
+          const left = r.not_listed.length
+            ? " Not found on a stock exchange: " + r.not_listed.join(", ") + "."
+            : "";
+          note(
+            (list.length
+              ? "Tick a company to compare it. The AI can be wrong, so check the industry."
+              : "No listed company found. Try other words.") + left,
+          );
+          save();
+          paint();
+        } catch (e) {
+          if (me === an) note(e.message, true);
+        } finally {
+          clearInterval(timer);
+          if (me === an) $("go").disabled = false;
+        }
+      };
+      $("want").onkeydown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("ask").requestSubmit();
+        }
+      };
+      // ---- Buttons and options ----
+      $("clr").onclick = () => {
+        S.sel = [];
+        autoView();
+        refresh();
+      };
+      for (const [r, n] of [
+        ["1", "1Y"],
+        ["3", "3Y"],
+        ["5", "5Y"],
+        ["10", "10Y"],
+        ["20", "20Y"],
+        ["max", "Max"],
+      ]) {
+        const b = el("button", {
+          textContent: n,
+          onclick: () => {
+            S.range = r;
+            S.from = "";
+            refresh();
+          },
+        });
+        b.dataset.r = r;
+        $("rng").append(b);
+      }
+      for (const b of $("view").children)
+        b.onclick = () => {
+          S.view = b.dataset.v;
+          S.manual = true;
+          refresh();
+        };
+      $("from").max = today();
+      $("reset").onclick = () => {
+        an++;
+        S = structuredClone(DEFAULTS);
+        $("want").value = "";
+        $("go").disabled = false;
+        note("");
+        closeHits();
+        run++;
+        for (const id of ["err", "msg"]) $(id).textContent = "";
+        for (const id of ["svg", "tb"]) $(id).replaceChildren();
+        shown = geo = null;
+        refresh();
+      };
+      $("from").onchange = () => {
+        const date = $("from").value;
+        if ($("from").validity.badInput || (date && !validDate(date))) return; // unfinished or impossible, see onblur
+        S.from = date;
+        refresh();
+      };
+      $("from").onblur = () => {
+        const field = $("from");
+        if (field.validity.badInput || (field.value && !validDate(field.value))) {
+          field.value = S.from;
+          $("err").textContent = "That start date wasn't used. Pick one between 1970 and today.";
+        }
+      };
+      for (const k of ["div", "fx", "log"])
+        $(k).onchange = () => {
+          S[k] = $(k).checked;
+          refresh();
+        };
+      // ---- Table and chart ----
+      const fmt = (x, d = 2) =>
+          x.toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d }),
+        pct = (x) => (x > 0 ? "+" : "") + fmt(x * 100, 1) + "%";
+      const iso = (t) => new Date(t * DAY).toISOString().slice(0, 10),
+        nice = (t) =>
+          new Date(t * DAY).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+            timeZone: "UTC",
+          });
+      function draw() {
+        const eur = S.fx,
+          on = [S.main, ...S.sel],
+          bad = [],
+          L = [];
+        for (const s of on) {
+          if (!data[s]) {
+            bad.push(nameOf(s) + ": " + (errs[s] || "no data"));
+            continue;
+          }
+          const x = series(s, S.div, eur);
+          if (!x || !x.T.length) {
+            bad.push(nameOf(s) + ": no exchange rate to euro");
+            continue;
+          }
+          L.push({ s, ...x });
+        }
+        $("err").textContent = bad.join(" · ");
+        shown = null;
+        $("svg").replaceChildren();
+        $("tb").replaceChildren();
+        $("sub").textContent = "";
+        $("tip").hidden = true;
+        if (!L.length) return;
+        const end = Math.max(...L.map((x) => x.T.at(-1)));
+        let want = -1e9;
+        if (S.from) want = Date.parse(S.from + "T00:00Z") / DAY;
+        else if (S.range !== "max") {
+          const d = new Date(end * DAY);
+          d.setUTCFullYear(d.getUTCFullYear() - S.range);
+          want = d / DAY;
+        }
+        const late = L.reduce((a, b) => (b.T[0] > a.T[0] ? b : a)),
+          idx = S.view === "idx";
+        const first = idx ? late.T[0] : Math.min(...L.map((x) => x.T[0])),
+          start = Math.max(want, first);
+        if (start >= end) {
+          $("err").textContent = "No prices after that start date. Pick an earlier one.";
+          return;
+        }
+        const lim = idx && L.length > 1 && late.T[0] > want + 7 && L.some((x) => x.T[0] < late.T[0] - 7);
+        for (const x of L) {
+          let i = at(x.T, start);
+          const t = [],
+            v = [];
+          if (i < 0) i = 0;
+          const base = x.V[i];
+          for (; i < x.T.length; i++) {
+            t.push(Math.max(x.T[i], start));
+            v.push(idx ? (x.V[i] / base) * 100 : x.V[i]);
+          }
+          x.t = t;
+          x.v = v;
+          let m = -1 / 0,
+            dd = 0;
+          for (const y of v) {
+            m = Math.max(m, y);
+            dd = Math.min(dd, y / m - 1);
+          }
+          x.dd = dd;
+          x.ch = v.at(-1) / v[0] - 1;
+          x.yr = (t.at(-1) - t[0]) / 365.25;
+        }
+        const currencies = [...new Set(L.map((x) => data[x.s].currency))];
+        $("sub").textContent =
+          (idx
+            ? "Growth in % since " + nice(start) + ", when every company starts at 0"
+            : "Share price since " + nice(start)) +
+          (S.div ? ", dividends reinvested" : ", without dividends") +
+          (eur
+            ? ", in euro"
+            : currencies.length === 1
+              ? ", in " + currencies[0]
+              : ", each in its own currency (" + currencies.join(", ") + ")") +
+          "." +
+          (!idx && !eur && currencies.length > 1
+            ? " Each currency has its own scale, so heights can't be compared. Tick Convert to euro for that."
+            : "") +
+          (lim ? ` The chart starts there because ${nameOf(late.s)} has no earlier data.` : "");
+        $("tb").replaceChildren(
+          ...L.map((x) => {
+            const k = el("i", { className: "k" });
+            k.style.background = colour(x.s);
+            return el(
+              "tr",
+              {},
+              el("td", {}, k, nameOf(x.s)),
+              ...[
+                fmt(series(x.s, false, eur).V.at(-1)) + " " + (eur ? "EUR" : data[x.s].currency),
+                pct(x.ch),
+                x.yr >= 1 ? pct((1 + x.ch) ** (1 / x.yr) - 1) : "–",
+                pct(x.dd),
+              ].map((y) => el("td", { textContent: y })),
+            );
+          }),
+        );
+        shown = { L, start, end, idx, eur };
+        render();
+      }
+      const NS = "http://www.w3.org/2000/svg",
+        sv = (t, a, x) => {
+          const e = document.createElementNS(NS, t);
+          for (const k in a) e.setAttribute(k, a[k]);
+          if (x != null) e.textContent = x;
+          return e;
+        };
+      let geo = null,
+        pick = null; // selected period, as day numbers: { a, z }
+      // One vertical scale: its range, its position function and its labels
+      function makeScale(unit, lines, top, bottom) {
+        let lo = 1 / 0,
+          hi = -1 / 0;
+        for (const x of lines)
+          for (const y of x.v) {
+            if (y < lo) lo = y;
+            if (y > hi) hi = y;
+          }
+        const growth = unit === "%",
+          log = S.log && lo > 0,
+          f = log ? Math.log : (x) => x;
+        if (lo === hi) {
+          lo *= 0.95;
+          hi *= 1.05;
+        }
+        const pad = (f(hi) - f(lo)) * 0.04;
+        let A = f(lo) - pad,
+          B = f(hi) + pad;
+        if (!log && lo >= 0 && A < 0) A = 0;
+        let ticks = [];
+        if (log) {
+          const a = Math.exp(A),
+            z = Math.exp(B);
+          for (const m of [
+            [1, 2, 5],
+            [1, 1.5, 2, 3, 4, 5, 6, 8],
+          ]) {
+            ticks = [];
+            for (let p = Math.floor(Math.log10(a)); p <= Math.log10(z); p++)
+              for (const q of m) {
+                const v = q * 10 ** p;
+                if (v >= a && v <= z) ticks.push(v);
+              }
+            if (ticks.length > 3) break;
+          }
+        } else {
+          const raw = (B - A) / 6,
+            p = 10 ** Math.floor(Math.log10(raw)),
+            st = [1, 2, 5, 10].map((q) => q * p).find((q) => q >= raw);
+          const zero = growth ? 100 : 0; // growth is kept as 100 = start and shown as 0%
+          for (let v = Math.ceil((A - zero) / st) * st + zero; v <= B; v += st) ticks.push(v);
+        }
+        const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1,
+          digits = step < 0.1 ? 2 : step < 1 ? 1 : 0;
+        return {
+          unit,
+          lines,
+          ticks,
+          Y: (v) => top + ((B - f(v)) / (B - A)) * (bottom - top),
+          label: (v) =>
+            growth
+              ? (v > 100 ? "+" : "") + +(v - 100).toFixed(1) + "%"
+              : v.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: 2 }),
+        };
+      }
+      function render() {
+        const g = $("svg");
+        g.replaceChildren();
+        geo = null;
+        if (!shown) return;
+        const { L, start, end, idx, eur } = shown,
+          W = g.clientWidth,
+          H = g.clientHeight;
+        if (W < 80) return;
+        const t = idx ? 10 : 30,
+          b = 26,
+          wide = 68;
+        // Growth and euro share one scale; otherwise every currency gets its own
+        const unitOf = (x) => (idx ? "%" : eur ? "EUR" : data[x.s].currency);
+        const scales = [...new Set(L.map(unitOf))].map((u) =>
+          makeScale(
+            u,
+            L.filter((x) => unitOf(x) === u),
+            t,
+            H - b,
+          ),
+        );
+        // First scale on the right, second on the left, and so on outwards
+        const l = 8 + wide * Math.floor(scales.length / 2),
+          r = wide * Math.ceil(scales.length / 2);
+        const X = (d) => l + ((d - start) / (end - start)) * (W - l - r);
+        scales.forEach((c, i) => {
+          const right = i % 2 === 0,
+            out = wide * Math.floor(i / 2),
+            edge = right ? W - r + out : l - out,
+            tx = right ? edge + 8 : edge - 8,
+            anchor = right ? "start" : "end",
+            // Coloured like its line; neutral if several companies share the scale
+            ink = scales.length > 1 && c.lines.length === 1 ? colour(c.lines[0].s) : "var(--dim)";
+          if (scales.length > 1) g.append(sv("line", { x1: edge, x2: edge, y1: t, y2: H - b, stroke: ink }));
+          for (const v of c.ticks) {
+            const y = c.Y(v);
+            if (i === 0) g.append(sv("line", { x1: l, x2: W - r, y1: y, y2: y, stroke: "var(--line)" }));
+            else
+              g.append(sv("line", { x1: edge, x2: right ? edge + 5 : edge - 5, y1: y, y2: y, stroke: ink }));
+            const text = sv("text", { x: tx, y: y + 4, "text-anchor": anchor }, c.label(v));
+            text.style.fill = ink;
+            g.append(text);
+          }
+          if (idx) return;
+          const title = sv("text", { x: tx, y: 14, "text-anchor": anchor, "font-weight": 600 }, c.unit);
+          title.style.fill = ink;
+          g.append(title);
+          if (scales.length > 1 && c.lines.length > 1)
+            c.lines.slice(0, 5).forEach((x, k) =>
+              g.append(
+                sv("rect", {
+                  x: right ? tx + k * 11 : tx - 8 - k * 11,
+                  y: 18,
+                  width: 8,
+                  height: 6,
+                  fill: colour(x.s),
+                }),
+              ),
+            );
+        });
+        const main = scales[0];
+        if (idx && main.Y(100) > t && main.Y(100) < H - b)
+          g.append(
+            sv("line", {
+              x1: l,
+              x2: W - r,
+              y1: main.Y(100),
+              y2: main.Y(100),
+              stroke: "var(--dim)",
+              "stroke-dasharray": "4 4",
+            }),
+          );
+        const yrs = (end - start) / 365.25,
+          n = Math.max(2, Math.floor((W - r) / 80)),
+          D = [];
+        const mo = [1, 2, 3, 6, 12, 24, 60, 120].find((m) => (yrs * 12) / m <= n) || 240,
+          s0 = new Date(start * DAY);
+        for (let y = s0.getUTCFullYear(), m = 0; ; m += mo) {
+          const d = Date.UTC(y - (mo > 12 ? y % (mo / 12) : 0), m, 1) / DAY;
+          if (!(d <= end)) break;
+          if (d >= start) D.push(d);
+        }
+        for (const d of D) {
+          const x = X(d);
+          if (x > W - r - 14 || x < l + 10) continue;
+          const q = new Date(d * DAY);
+          g.append(
+            sv(
+              "text",
+              { x, y: H - 6, "text-anchor": "middle" },
+              mo >= 12 || q.getUTCMonth() === 0
+                ? q.getUTCFullYear()
+                : q.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
+            ),
+          );
+        }
+        for (const x of [...L].reverse()) {
+          let p = "",
+            last = -1,
+            mn,
+            mx;
+          const Y = scales.find((c) => c.lines.includes(x)).Y;
+          const n = x.t.length,
+            put = (a, v) => (p += (p ? "L" : "M") + a.toFixed(1) + " " + Y(v).toFixed(1));
+          for (let i = 0; i < n; i++) {
+            const px = Math.round(X(x.t[i]) * 2) / 2;
+            if (px !== last) {
+              if (last >= 0 && mn !== mx) {
+                put(last, mn);
+                put(last, mx);
+              }
+              put(px, x.v[i]);
+              last = px;
+              mn = mx = x.v[i];
+            } else {
+              mn = Math.min(mn, x.v[i]);
+              mx = Math.max(mx, x.v[i]);
+            }
+          }
+          put(X(x.t[n - 1]), x.v[n - 1]);
+          g.append(
+            sv("path", {
+              d: p,
+              fill: "none",
+              stroke: colour(x.s),
+              "stroke-width": x.s === S.main ? 2.6 : 1.6,
+              "stroke-linejoin": "round",
+            }),
+          );
+        }
+        if (pick) {
+          const a = Math.max(pick.a, start),
+            z = Math.min(pick.z, end);
+          if (z > a)
+            g.append(
+              sv("rect", {
+                x: X(a),
+                width: X(z) - X(a),
+                y: t,
+                height: H - b - t,
+                fill: "var(--acc)",
+                opacity: 0.15,
+              }),
+            );
+        }
+        const cur = sv("line", { y1: t, y2: H - b, stroke: "var(--dim)", visibility: "hidden" });
+        g.append(cur);
+        geo = { l, r, W, H, t, b, cur, X };
+      }
+      // ---- Selecting a period in the chart ----
+      let drag = null;
+      function dayAt(clientX) {
+        const left = $("svg").getBoundingClientRect().left,
+          px = Math.min(Math.max(clientX - left, geo.l), geo.W - geo.r);
+        return Math.round(shown.start + ((px - geo.l) / (geo.W - geo.l - geo.r)) * (shown.end - shown.start));
+      }
+      $("svg").onpointerdown = (e) => {
+        if (!geo || e.button) return;
+        const x = e.clientX - $("svg").getBoundingClientRect().left;
+        if (x < geo.l || x > geo.W - geo.r) return;
+        e.preventDefault();
+        const box = sv("rect", {
+          x,
+          width: 0,
+          y: geo.t,
+          height: geo.H - geo.b - geo.t,
+          fill: "var(--acc)",
+          opacity: 0.25,
+        });
+        $("svg").append(box);
+        $("svg").setPointerCapture(e.pointerId);
+        drag = { x, from: e.clientX, day: dayAt(e.clientX), box };
+      };
+      $("svg").onpointerup = (e) => {
+        if (!drag) return;
+        const { from, day, box } = drag,
+          other = geo ? dayAt(e.clientX) : day;
+        box.remove();
+        drag = null;
+        if (Math.abs(e.clientX - from) < 6 || other === day) return; // just a click
+        pick = { a: Math.min(day, other), z: Math.max(day, other) };
+        showPeriod();
+      };
+      $("svg").onpointercancel = () => {
+        drag?.box.remove();
+        drag = null;
+      };
+      // ---- Explaining the selected period (Period_Analysis.py) ----
+      let job = 0, // raised to stop a running explanation
+        period = null;
+      const companies = () => [S.main, ...S.sel].join();
+      function closePeriod() {
+        job++;
+        pick = period = null;
+        $("why").hidden = true;
+        render();
+      }
+      $("whyClose").onclick = closePeriod;
+      const isoDay = (d) => new Date(d * DAY).toISOString().slice(0, 10);
+      const niceDate = (text) => nice(Date.parse(text) / DAY);
+      const link = (x) => {
+        const a = el("a", {
+          href: x.url,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          textContent: x.title,
+        });
+        const more = [x.source, x.date && niceDate(x.date)].filter(Boolean).join(", ");
+        return el("li", {}, a, more ? " (" + more + ")" : "");
+      };
+      async function showPeriod() {
+        const me = ++job;
+        period = null;
+        $("why").hidden = false;
+        $("whyTitle").textContent = nice(pick.a) + " to " + nice(pick.z);
+        $("whyFacts").replaceChildren();
+        $("whyDays").replaceChildren();
+        $("whyGo").hidden = true;
+        $("whyNote").textContent = "Finding the key dates…";
+        render();
+        try {
+          const ask = new URLSearchParams({
+            symbols: companies(),
+            start: isoDay(pick.a),
+            end: isoDay(pick.z),
+          });
+          const r = await api("/api/key_dates?" + ask);
+          if (me !== job) return;
+          period = r.companies;
+        } catch (e) {
+          if (me === job) $("whyNote").textContent = e.message;
+          return;
+        }
+        $("whyNote").textContent = "";
+        $("whyGo").hidden = false;
+        $("whyGo").disabled = false;
+        $("whyGo").textContent = "Explain with news";
+        $("whyFacts").replaceChildren(
+          ...period.map((c) =>
+            el(
+              "p",
+              {},
+              el("strong", { textContent: nameOf(c.symbol) + ": " + pct(c.change) }),
+              c.market_change == null ? "" : ` (${c.market}: ${pct(c.market_change)})`,
+            ),
+          ),
+        );
+        $("whyDays").replaceChildren(
+          el("p", { className: "dim", textContent: "Biggest daily moves:" }),
+          ...period.flatMap((c) =>
+            c.days.map((d) => {
+              d.box = el("div");
+              return el(
+                "section",
+                {},
+                el("strong", { textContent: niceDate(d.date) + ": " + pct(d.change) }),
+                el("div", {
+                  className: "dim",
+                  textContent:
+                    nameOf(c.symbol) +
+                    (d.market_change == null ? "" : `. ${c.market} that day: ${pct(d.market_change)}`),
+                }),
+                d.box,
+              );
+            }),
+          ),
+        );
+      }
+      $("whyGo").onclick = async () => {
+        const me = ++job,
+          list = period.flatMap((c) => c.days.map((d) => ({ c, d })));
+        $("whyGo").disabled = true;
+        for (const [i, { c, d }] of list.entries()) {
+          const began = Date.now();
+          const tick = () => {
+            const s = Math.round((Date.now() - began) / 1000);
+            $("whyNote").textContent = `Reading the news for date ${i + 1} of ${list.length}… ${s} s`;
+          };
+          tick();
+          const timer = setInterval(() => me === job && tick(), 1000);
+          let r;
+          try {
+            const ask = new URLSearchParams({
+              symbol: c.symbol,
+              name: nameOf(c.symbol),
+              date: d.date,
+              change: d.change,
+              market: c.market,
+              market_change: d.market_change ?? "",
+            });
+            r = await api("/api/explain_day?" + ask);
+          } catch (e) {
+            r = { problem: e.message, headlines: [], sources: [] };
+          }
+          clearInterval(timer);
+          if (me !== job) return;
+          const parts = [];
+          if (r.explanation)
+            parts.push(
+              el("p", { textContent: r.explanation }),
+              el("small", { textContent: "Sources the AI used:" }),
+              el("ul", {}, ...r.sources.map(link)),
+            );
+          else parts.push(el("p", { className: "dim", textContent: r.problem }));
+          if (r.note) parts.push(el("p", { className: "dim", textContent: r.note }));
+          if (r.headlines.length)
+            parts.push(
+              el("small", { textContent: "Headlines on Google News (not read by the AI):" }),
+              el("ul", {}, ...r.headlines.map(link)),
+            );
+          if (r.search_link)
+            parts.push(
+              el("a", {
+                href: r.search_link,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                textContent: "Search this date on Google News",
+              }),
+            );
+          d.box.replaceChildren(...parts);
+        }
+        $("whyNote").textContent = "Done. The AI suggests likely reasons from headlines; check the sources.";
+        $("whyGo").textContent = "Explain again";
+        $("whyGo").disabled = false;
+      };
+      // ---- Values under the mouse pointer ----
+      $("svg").onpointermove = (e) => {
+        if (!geo) return;
+        const { L, start, end, idx, eur } = shown,
+          bx = $("svg").getBoundingClientRect(),
+          px = Math.min(Math.max(e.clientX - bx.left, geo.l), geo.W - geo.r);
+        const d = dayAt(e.clientX);
+        if (drag) {
+          const x1 = Math.min(drag.x, px),
+            w1 = Math.abs(px - drag.x);
+          drag.box.setAttribute("x", x1);
+          drag.box.setAttribute("width", w1);
+        }
+        geo.cur.setAttribute("x1", px);
+        geo.cur.setAttribute("x2", px);
+        geo.cur.setAttribute("visibility", "visible");
+        const rows = L.map((x) => ({ x, i: at(x.t, d) }))
+          .filter((o) => o.i >= 0)
+          .sort((a, b) => b.x.v[b.i] - a.x.v[a.i]);
+        $("tip").replaceChildren(
+          el("strong", { textContent: nice(d) }),
+          ...rows.map(({ x, i }) => {
+            const k = el("i", { className: "k" });
+            k.style.background = colour(x.s);
+            return el(
+              "div",
+              {},
+              k,
+              nameOf(x.s),
+              el("b", {
+                textContent: idx
+                  ? pct(x.v[i] / 100 - 1)
+                  : fmt(x.v[i]) + " " + (eur ? "EUR" : data[x.s].currency),
+              }),
+            );
+          }),
+        );
+        $("tip").hidden = false;
+        const w = $("tip").offsetWidth;
+        $("tip").style.left = (px + 16 + w > geo.W ? Math.max(0, px - 16 - w) : px + 16) + "px";
+      };
+      $("svg").onpointerleave = () => {
+        $("tip").hidden = true;
+        geo?.cur.setAttribute("visibility", "hidden");
+      };
+      const ro = new ResizeObserver(render);
+      ro.observe($("svg"));
+
+      // ---- Fundamentals view (numbers from Fundamentals.py) ----
+      // key, name, in one line, unit ("x" = times, "%" = percent), explanation
+      // Explanation: top and bottom of the equation, the amounts behind them (from Fundamentals.py),
+      // terms, how to read it, rough guide, what to watch out for, what to look at together with it
+      const GROWTH_NOTE =
+        "The exponent 1/years spreads the total change evenly over the years, like compound interest.";
+      const FIGURES = [
+        ["Is it expensive?"],
+        [
+          "pe",
+          "P/E ratio",
+          "Share price divided by yearly profit per share",
+          "x",
+          {
+            top: "Market value (share price × number of shares)",
+            bottom: "Profit of the last 12 months",
+            parts: ["market_value", "profit"],
+            terms: {
+              "Market value": "What all shares together cost on the stock exchange today.",
+              Profit: "What is left for the owners after all costs, interest and taxes.",
+            },
+            read: "It tells you how many years of today's profit you pay for. At 20, you pay 20 for every 1 of yearly profit. If profit stayed the same forever, it would take 20 years to earn back the price. A high value means investors expect profit to grow strongly. A low one means they expect little growth, or see risks.",
+            guide: "Below 12: low. 12 to 20: middle. Above 25: high, needs growth to make sense.",
+            watch:
+              "One-off gains or losses distort it. In cyclical industries such as cars or steel, it often looks lowest just before profits fall.",
+            together:
+              "Growth of profit per share: a P/E of 30 can be fair at 20% growth, and expensive at 3%.",
+          },
+        ],
+        [
+          "ev_ebit",
+          "EV/EBIT",
+          "Price of the whole company, including debt, divided by operating profit",
+          "x",
+          {
+            top: "Market value + debt − cash",
+            bottom: "EBIT",
+            parts: ["enterprise_value", "ebit"],
+            terms: {
+              "EV (enterprise value)":
+                "What it would cost to buy the whole company: pay the owners, take over the debt, keep the cash.",
+              EBIT: "Earnings before interest and taxes, so the profit of the business itself, however it is financed.",
+            },
+            read: "Imagine two identical houses, one with a mortgage. The P/E ratio looks only at the owner's share; EV/EBIT looks at the whole house. That makes companies with very different debt comparable. Lower is cheaper.",
+            guide: "Below 10: low. 10 to 16: middle. Above 20: high.",
+            watch: "Interest and taxes are ignored, although the owners have to pay them.",
+            together:
+              "P/E ratio: if P/E looks cheap but EV/EBIT doesn't, the company probably has a lot of debt.",
+          },
+        ],
+        [
+          "fcf_yield",
+          "Free cash flow yield",
+          "Cash left over after investments, as a share of the company's price",
+          "%",
+          {
+            top: "Free cash flow",
+            bottom: "Market value",
+            parts: ["free_cash_flow", "market_value"],
+            terms: {
+              "Free cash flow":
+                "Money that really came in from the business, minus spending on machines, buildings and software. It can pay dividends, buy back shares or repay debt.",
+            },
+            read: "At 5%, the company earns 5 in free cash a year for every 100 of its price. You can compare it with the interest on a savings account, except that it isn't guaranteed. Higher is cheaper. Cash is harder to dress up than profit.",
+            guide: "Below 2%: expensive. 3 to 6%: middle. Above 8%: cheap, or investors expect it to fall.",
+            watch:
+              "A year with big investments pushes it down, even if the investment is sensible. Look at several years.",
+            together:
+              "P/E ratio: if profit is high but free cash flow stays low for years, ask where the money goes.",
+          },
+        ],
+        [
+          "pb",
+          "Price-to-book",
+          "Market value divided by the owners' equity in the accounts",
+          "x",
+          {
+            top: "Market value",
+            bottom: "Equity",
+            parts: ["market_value", "equity"],
+            terms: {
+              "Equity (book value)":
+                "Everything the company owns minus everything it owes, according to the accounts.",
+            },
+            read: "At 1, you pay exactly what the accounts say the company is worth. At 3, you pay three times as much, because you expect the company to earn more with it than others would. It is most useful for banks and insurers, whose assets are mostly money.",
+            guide:
+              "Below 1: investors doubt the value or the profits. 1 to 3: middle. Above 5: normal only for companies with high returns.",
+            watch:
+              "Brands, software and know-how are often missing from the accounts, so good companies can look expensive.",
+            together: "Return on equity: a high price-to-book is justified only by a high return on equity.",
+          },
+        ],
+        ["Is it a good business?"],
+        [
+          "margin",
+          "Operating margin",
+          "Operating profit left from every 100 of sales",
+          "%",
+          {
+            top: "Operating profit",
+            bottom: "Revenue",
+            parts: ["operating_profit", "revenue"],
+            terms: {
+              "Operating profit":
+                "Revenue minus the costs of running the business, before interest and taxes.",
+              Revenue: "Everything customers paid for products and services.",
+            },
+            read: "At 15%, 15 of every 100 in sales remain after wages, materials, rent and so on. A high and stable margin suggests that customers accept the company's prices and competitors can't easily undercut it.",
+            guide:
+              "Differs widely by industry: food shops about 2 to 5%, industrial companies about 10 to 20%, software often above 25%.",
+            watch:
+              "Compare it only within an industry. A falling margin over several years is a warning, even if it is still high.",
+            together: "Revenue growth: growth is worth little if the margin shrinks at the same time.",
+          },
+        ],
+        [
+          "roic",
+          "ROIC (return on invested capital)",
+          "Yearly profit on all the money in the business, from owners and lenders",
+          "%",
+          {
+            top: "EBIT × (1 − tax rate)",
+            bottom: "Invested capital",
+            parts: ["profit_after_tax", "capital"],
+            terms: {
+              "Invested capital": "The money working in the business: the owners' equity plus loans.",
+              "EBIT × (1 − tax rate)": "Operating profit after tax, as if there were no debt.",
+            },
+            read: "If you put 100 into a small shop and it earns 12 a year after tax, its ROIC is 12%. A company creates value only if ROIC is higher than what its money costs, often around 7 to 10%. Growth helps the owners only above that level.",
+            guide: "Below 7%: weak. 8 to 15%: solid. Above 20% for years: excellent.",
+            watch:
+              "Expensive takeovers lower it, even if the business itself is excellent. Tiny capital, as in some software firms, makes it extremely high.",
+            together:
+              "P/E ratio: high returns usually cost a high price. The chart at the bottom shows both.",
+          },
+        ],
+        [
+          "roe",
+          "Return on equity",
+          "Yearly profit on the owners' money alone",
+          "%",
+          {
+            top: "Profit",
+            bottom: "Equity",
+            parts: ["profit", "equity"],
+            terms: { Equity: "The owners' money in the company: what it owns minus what it owes." },
+            read: "At 15%, the company earns 15 a year for every 100 of the owners' money. It is the main measure of quality for banks and insurers.",
+            guide: "Below 8%: weak. 10 to 15%: solid. Above 20%: high, so check the reason.",
+            watch:
+              "Debt pushes it up. Two equal companies earn the same, but the one with more loans has less equity and so a higher return, along with more risk.",
+            together:
+              "ROIC and debt-to-equity: if return on equity is far above ROIC, debt is doing much of the work.",
+          },
+        ],
+        ["Is it growing?"],
+        [
+          "revenue_growth",
+          "Revenue growth per year",
+          "How fast sales grew on average, over the years available",
+          "%",
+          {
+            growth: "Revenue",
+            parts: ["revenue_first", "revenue_last"],
+            terms: { Average: GROWTH_NOTE },
+            read: "Growth of 10% a year means sales double in about 7 years. Compare it with inflation: if it is lower, the company is really shrinking.",
+            guide:
+              "0 to 3%: about as fast as the economy. 5 to 10%: good. Above 15%: fast, and hard to keep up for long.",
+            watch:
+              "Takeovers and exchange rates count as growth too. Yahoo has only about four years, so one unusual year weighs heavily.",
+            together: "Operating margin: the best growth is growth with a stable or rising margin.",
+          },
+        ],
+        [
+          "eps_growth",
+          "Growth of profit per share",
+          "How fast the profit behind each share grew on average, per year",
+          "%",
+          {
+            growth: "Profit per share",
+            parts: ["eps_first", "eps_last"],
+            terms: {
+              "Profit per share":
+                "Profit divided by the number of shares, so the part that belongs to one share.",
+              Average: GROWTH_NOTE,
+            },
+            read: "In the long run, share prices tend to follow this figure. If it grows faster than revenue, margins rose or the company bought back shares.",
+            guide: "Below 5%: slow. 7 to 12%: good. Above 15%: fast.",
+            watch:
+              "Only the first and last year count. If the first year was very weak, growth looks great, and the other way round. Look at the line over the years too.",
+            together: "P/E ratio: the faster the growth, the higher the P/E ratio investors accept.",
+          },
+        ],
+        ["Is it financially safe?"],
+        [
+          "net_debt_ebitda",
+          "Net debt / EBITDA",
+          "Debt minus cash, divided by yearly profit before interest, tax and depreciation",
+          "x",
+          {
+            top: "Debt − cash",
+            bottom: "EBITDA (EBIT + depreciation)",
+            parts: ["net_debt", "ebitda"],
+            terms: {
+              "Net debt": "What would still be owed if all cash were used to repay loans.",
+              EBITDA:
+                "Earnings before interest, taxes, depreciation and amortisation: roughly the cash the business earns before investing.",
+              Depreciation:
+                "The yearly loss in value of machines and buildings. It reduces profit, but no money leaves the company.",
+            },
+            read: "Think of a household: how many yearly incomes would it take to repay all loans? At 2, roughly two years, if all the money went into it. Below 0, the company has more cash than debt.",
+            guide: "Below 1: very safe. 1 to 3: normal. Above 4: high, a crisis could become dangerous.",
+            watch:
+              "Utilities or property companies with steady income can carry more. For car makers, loans to customers inflate it.",
+            together: "Interest coverage: one shows how big the debt is, the other whether it is affordable.",
+          },
+        ],
+        [
+          "interest_cover",
+          "Interest coverage",
+          "How many times operating profit covers the interest on debt",
+          "x",
+          {
+            top: "EBIT",
+            bottom: "Interest paid on debt",
+            parts: ["ebit", "interest"],
+            terms: { EBIT: "Earnings before interest and taxes: the profit from which interest is paid." },
+            read: "At 10, the company earns ten times what it needs for interest, so profit could fall by 90% before it became tight. At 1, all profit goes to the lenders.",
+            guide: "Below 2: risky. 3 to 8: acceptable. Above 10: safe.",
+            watch: "Old, cheap loans flatter it. When they run out, new ones may cost more.",
+            together: "Net debt / EBITDA, for the size of the debt.",
+          },
+        ],
+        [
+          "debt_equity",
+          "Debt-to-equity",
+          "Debt for every 1 of the owners' equity",
+          "x",
+          {
+            top: "Debt",
+            bottom: "Equity",
+            parts: ["debt", "equity"],
+            terms: { Equity: "The owners' money. It takes the first losses, so it protects the lenders." },
+            read: "At 0.5, there is 0.50 of borrowed money for every 1 of the owners' money. Like buying a house: the bigger the loan compared with your own savings, the more you win if things go well, and the more you lose if they don't.",
+            guide: "Below 0.5: cautious. 0.5 to 1.5: normal. Above 2: high.",
+            watch: "Share buybacks reduce equity, so even healthy companies can show a very high value.",
+            together: "Net debt / EBITDA, which buybacks don't distort in this way.",
+          },
+        ],
+        ["What do shareholders get?"],
+        [
+          "dividend_yield",
+          "Dividend yield",
+          "Dividends of a year, as a share of the price",
+          "%",
+          {
+            top: "Dividends of the year",
+            bottom: "Market value",
+            parts: ["dividends", "market_value"],
+            terms: { Dividend: "The part of the profit paid out to shareholders in cash." },
+            read: "At 3%, you get 3 a year for every 100 invested, before tax. The yield changes every day with the share price: if the price halves, the yield doubles.",
+            guide:
+              "0 to 1.5%: low, often growing companies. 2 to 4%: middle. Above 6%: check whether it can last.",
+            watch:
+              "A very high yield is often a warning: the price has fallen because investors expect the dividend to be cut.",
+            together: "Payout ratio: it shows whether the company can afford the dividend.",
+          },
+        ],
+        [
+          "payout",
+          "Payout ratio",
+          "Share of the profit paid out as dividends",
+          "%",
+          {
+            top: "Dividends of the year",
+            bottom: "Profit",
+            parts: ["dividends", "profit"],
+            terms: {},
+            read: "At 40%, the company pays out 40 of every 100 in profit and keeps 60 for investments, debt or buybacks.",
+            guide:
+              "Below 30%: room to raise it. 30 to 60%: balanced. Above 80%: little reserve. Above 100%: more than it earns, which can't last.",
+            watch:
+              "In a weak year profit falls and the ratio jumps, even if the dividend is safe in the long run.",
+            together: "Free cash flow yield: dividends are paid in cash, not in profit.",
+          },
+        ],
+        [
+          "shares",
+          "Change in number of shares",
+          "Average change per year",
+          "%",
+          {
+            growth: "Number of shares",
+            parts: ["shares_first", "shares_last"],
+            terms: {
+              "Share buyback": "The company buys its own shares and usually cancels them.",
+              Average: GROWTH_NOTE,
+            },
+            read: "Think of a pizza: with fewer slices, each slice is bigger. At −2% a year, your share of the company grows by about 2% a year without you doing anything. Above 0, new shares make your slice smaller.",
+            guide: "Below −1%: clear buybacks. −1 to 1%: about stable. Above 2%: noticeable dilution.",
+            watch:
+              "Buybacks only pay off if the shares weren't bought at too high a price. Some only make up for shares given to employees.",
+            together: "Growth of profit per share: buybacks are one of its sources.",
+          },
+        ],
+      ];
+      const BARS = [
+        "pe",
+        "fcf_yield",
+        "margin",
+        "roic",
+        "roe",
+        "revenue_growth",
+        "net_debt_ebitda",
+        "dividend_yield",
+      ];
+      const figure = (key) => FIGURES.find((f) => f[0] === key && f[1]);
+      const isNumber = (x) => typeof x === "number";
+      const show = (x, unit) =>
+        !isNumber(x)
+          ? x || "no data"
+          : unit === "%"
+            ? fmt(x * 100, 1) + "%"
+            : fmt(x, Math.abs(x) < 10 ? 2 : 1);
+      const shortName = (s) =>
+        nameOf(s).replace(
+          /[\s,]+(plc|SE|AG|SA|S\.A\.|N\.V\.|NV|Inc\.?|Corp\.?|Corporation|Company|Ltd\.?|Limited|Aktiengesellschaft|Co\.|& Co\.?|KGaA|S\.p\.A\.)(?=$|[\s,])/gi,
+          "",
+        );
+      const swatch = (s) => {
+        const k = el("i", { className: "k" });
+        k.style.background = colour(s);
+        return k;
+      };
+      const accounts = {};
+      async function showFundamentals(me, on) {
+        $("msg").textContent = "Loading company accounts…";
+        $("sub").textContent = "";
+        const bad = [];
+        await Promise.all(
+          on.map(async (s) => {
+            const ask = new URLSearchParams({ symbol: s, industry: S.info[s]?.industry || "" });
+            try {
+              accounts[s] ??= await api("/api/fundamentals?" + ask);
+            } catch (e) {
+              bad.push(nameOf(s) + ": " + e.message);
+            }
+          }),
+        );
+        if (me !== run) return;
+        $("msg").textContent = "";
+        $("err").textContent = bad.join(" · ");
+        const have = on.filter((s) => accounts[s]);
+        $("sub").textContent = have.length
+          ? "Key figures from the last 12 months or, if missing, the last annual report, at today's share price."
+          : "";
+        $("fund").hidden = !have.length;
+        if (have.length) drawFundamentals(have);
+      }
+      function drawFundamentals(on) {
+        showInterpretation(on);
+        drawTable(on);
+        drawBars(on);
+        drawTrend(on);
+        drawMap(on);
+      }
+      let lastFund = [],
+        aiRun = 0;
+      const aiTexts = {}; // finished interpretations, by companies
+      // ---- Questions to the AI (Interpretation.py) ----
+      const talks = {}; // questions and answers, by companies
+      let askRun = 0;
+      // How the figures may be called in a question
+      const WORDS = {
+        pe: /\bp\s*\/?\s*e\b|\bkgv\b|price.{0,4}earnings/i,
+        ev_ebit: /\bev\b|enterprise value|\bebit\b/i,
+        fcf_yield: /cash ?flow|\bfcf\b/i,
+        pb: /price.to.book|\bp\s*\/\s*b\b|book value/i,
+        margin: /margin/i,
+        roic: /\broic\b|invested capital/i,
+        roe: /return on equity|\broe\b/i,
+        revenue_growth: /revenue|sales growth/i,
+        eps_growth: /per share|\beps\b/i,
+        net_debt_ebitda: /ebitda|net debt/i,
+        interest_cover: /interest/i,
+        debt_equity: /debt.to.equity|\bd\s*\/\s*e\b/i,
+        dividend_yield: /dividend/i,
+        payout: /pay ?out/i,
+        shares: /buy ?back|number of shares/i,
+      };
+      // The explanation of a figure as text, with the calculation for each company
+      function figureText(on, key) {
+        const [, name, help, unit, info] = figure(key);
+        const formula = info.growth
+          ? `(${info.growth} last year / first year)^(1/years) - 1`
+          : `(${info.top}) / (${info.bottom})`;
+        const sums = on.slice(0, 6).map((s) => {
+          const { now, parts, currency } = accounts[s],
+            [a, b] = info.parts.map((k) => parts[k]);
+          return isNumber(now[key]) && isNumber(a) && isNumber(b)
+            ? `${shortName(s)}: ${amount(a)} ${info.growth ? "->" : "/"} ${amount(b)} ${currency} = ${show(now[key], unit)}`
+            : `${shortName(s)}: ${show(now[key], unit)}`;
+        });
+        const terms = Object.entries(info.terms).map(([t, d]) => `${t}: ${d}`);
+        return [
+          `${name}: ${help}. Formula: ${formula}.`,
+          ...terms,
+          info.read,
+          "Rough guide: " + info.guide,
+          "Watch out: " + info.watch,
+          "Calculation: " + sums.join("; "),
+        ].join("\n");
+      }
+      function showTalk(on) {
+        const talk = talks[on.join()] || [];
+        $("aiTalk").replaceChildren(
+          ...talk.map((x) =>
+            el(
+              "section",
+              {},
+              el("p", {}, el("strong", { textContent: x.question })),
+              ...x.answer.split("\n").map((t) => el("p", { textContent: t })),
+              ...(x.removed
+                ? [
+                    el("p", {
+                      className: "dim",
+                      textContent: `Left out: ${x.removed} sentence(s) with wrong company figures or buying advice.`,
+                    }),
+                  ]
+                : []),
+            ),
+          ),
+        );
+        const first = shortName(on[0]);
+        $("aiQ").placeholder = "e.g. I am still confused by EV/EBIT";
+        const ideas = [
+          "Explain EV/EBIT with a simple example",
+          on.length > 1
+            ? "Which figures differ most, and why does that matter?"
+            : `What stands out about ${first}?`,
+          `Is the P/E ratio of ${first} justified by its growth?`,
+        ];
+        $("aiIdeas").replaceChildren(
+          ...ideas.map((t) =>
+            el("button", {
+              type: "button",
+              textContent: t,
+              onclick: () => (($("aiQ").value = t), $("aiAsk").requestSubmit()),
+            }),
+          ),
+        );
+      }
+      $("aiQ").onkeydown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("aiAsk").requestSubmit();
+        }
+      };
+      $("aiAsk").onsubmit = async (e) => {
+        e.preventDefault();
+        const question = $("aiQ").value.trim(),
+          on = lastFund,
+          id = on.join();
+        if (!question || $("aiSend").disabled) return;
+        const me = ++askRun,
+          began = Date.now(),
+          talk = (talks[id] ??= []);
+        const tick = () => {
+          if (me === askRun)
+            $("aiAskNote").textContent =
+              `The AI on your computer is thinking… ${Math.round((Date.now() - began) / 1000)} s`;
+        };
+        $("aiSend").disabled = true;
+        tick();
+        const timer = setInterval(tick, 1000);
+        try {
+          // Explanations of the figures in the question, or else in the question before
+          const find = (t) => Object.keys(WORDS).filter((k) => WORDS[k].test(t));
+          let keys = find(question);
+          if (!keys.length && talk.length) keys = find(talk.at(-1).question);
+          const x = aiTexts[id];
+          const background = [
+            ...keys.slice(0, 3).map((k) => figureText(on, k)),
+            ...(x
+              ? [
+                  "Your interpretation: " +
+                    [x.overview, ...x.companies.map((c) => `${c.name}: ${c.strength} ${c.weakness}`)].join(
+                      " ",
+                    ),
+                ]
+              : []),
+          ].join("\n\n");
+          const r = await api(
+            "/api/question?" +
+              new URLSearchParams({
+                question,
+                background,
+                companies: JSON.stringify(aiCompanies(on)),
+                history: JSON.stringify(talk.slice(-2).map(({ question, answer }) => ({ question, answer }))),
+              }),
+          );
+          talk.push({ question, ...r });
+          if (me !== askRun) return;
+          $("aiAskNote").textContent = "";
+          $("aiQ").value = "";
+          showTalk(on);
+        } catch (e) {
+          if (me === askRun) $("aiAskNote").textContent = e.message;
+        } finally {
+          clearInterval(timer);
+          if (me === askRun) $("aiSend").disabled = false;
+        }
+      };
+      const aiCompanies = (on) =>
+        on.slice(0, 6).map((s) => ({ symbol: s, name: shortName(s), industry: S.info[s]?.industry || "" }));
+      function showInterpretation(on) {
+        const x = aiTexts[on.join()];
+        if (on.join() !== lastFund.join()) {
+          aiRun++; // the comparison changed: ignore an answer still on its way
+          $("aiGo").disabled = false;
+          $("aiNote").textContent = "";
+          askRun++;
+          $("aiSend").disabled = false;
+          $("aiAskNote").textContent = "";
+        }
+        showTalk(on);
+        $("aiGo").textContent = x ? "Interpret again" : "AI interpretation";
+        $("aiText").hidden = !x;
+        if (!x) return;
+        const line = (label, text) =>
+          text ? [el("p", {}, el("strong", { textContent: label + ": " }), text)] : [];
+        $("aiText").replaceChildren(
+          el("p", { textContent: x.overview }),
+          ...x.companies.flatMap((c) => [
+            el("h3", { textContent: c.name }),
+            ...line("Strength", c.strength),
+            ...line("Weakness", c.weakness),
+          ]),
+          ...(x.check_next.length
+            ? [
+                el("h3", { textContent: "Worth checking next" }),
+                el("ul", {}, ...x.check_next.map((t) => el("li", { textContent: t }))),
+              ]
+            : []),
+          el("p", {
+            className: "dim",
+            textContent:
+              "Written by the AI on your computer, only from the figures below. It can draw wrong conclusions and isn't investment advice." +
+              (x.removed
+                ? ` Left out: ${x.removed} sentence(s) with numbers that didn't match the figures, or with buying advice.`
+                : ""),
+          }),
+        );
+      }
+      $("aiGo").onclick = async () => {
+        const on = lastFund,
+          me = ++aiRun,
+          began = Date.now();
+        const tick = () => {
+          if (me === aiRun)
+            $("aiNote").textContent =
+              `The AI on your computer is thinking… ${Math.round((Date.now() - began) / 1000)} s`;
+        };
+        $("aiGo").disabled = true;
+        tick();
+        const timer = setInterval(tick, 1000);
+        try {
+          const list = aiCompanies(on);
+          const x = await api(
+            "/api/interpretation?" + new URLSearchParams({ companies: JSON.stringify(list) }),
+          );
+          aiTexts[on.join()] = x;
+          if (me !== aiRun) return;
+          $("aiNote").textContent = on.length > 6 ? "Only the first 6 companies are included." : "";
+          showInterpretation(on);
+        } catch (e) {
+          if (me === aiRun) $("aiNote").textContent = e.message;
+        } finally {
+          clearInterval(timer);
+          if (me === aiRun) $("aiGo").disabled = false;
+        }
+      };
+      const openRows = new Set(); // figures whose explanation is open
+      const row = (key, tr) => ((tr.dataset.row = key), tr);
+      const amount = (x) => {
+        if (!isNumber(x)) return "?";
+        const [size, word] = [
+          [1e12, " trillion"],
+          [1e9, " billion"],
+          [1e6, " million"],
+        ].find(([n]) => Math.abs(x) >= n) || [1, ""];
+        const y = x / size;
+        return fmt(y, Math.abs(y) < 100 ? 2 : 1) + word;
+      };
+      const fraction = (top, bottom) =>
+        el(
+          "span",
+          { className: "frac" },
+          el("span", { textContent: top }),
+          el("span", { textContent: bottom }),
+        );
+      // The equation, then the same with the numbers of each company
+      function explanation(on, key, name, unit, info) {
+        const equation = el(
+          "div",
+          { className: "eq" },
+          el("b", { textContent: name.replace(/ \(.*/, "") }),
+          " = ",
+        );
+        if (info.growth)
+          equation.append(
+            "( ",
+            fraction(info.growth + " in the last year", info.growth + " in the first year"),
+            " )",
+            el("sup", { textContent: "1/years" }),
+            " − 1",
+          );
+        else equation.append(fraction(info.top, info.bottom));
+        const examples = on.map((s) => {
+          const { now, parts, currency } = accounts[s],
+            [a, b] = info.parts.map((k) => parts[k]),
+            result = el("b", { textContent: show(now[key], unit) });
+          const line = el("div", { className: "eq" }, swatch(s), " " + shortName(s) + ": ");
+          if (!isNumber(a) || !isNumber(b) || now[key] === "not used") line.append(result);
+          else if (info.growth)
+            line.append(
+              `${amount(a)} in ${parts.first_year} → ${amount(b)} in ${parts.last_year}${key === "shares" ? "" : " (" + currency + ")"} = `,
+              result,
+              isNumber(now[key]) ? " per year" : "",
+            );
+          else line.append(fraction(amount(a), amount(b)), " " + currency + " = ", result);
+          return line;
+        });
+        const part = (title, ...content) => el("div", {}, el("h4", { textContent: title }), ...content);
+        const text = (t) => el("p", { textContent: t });
+        const terms = Object.entries(info.terms).map(([t, d]) =>
+          el("p", {}, el("strong", { textContent: t + ": " }), d),
+        );
+        return el(
+          "tr",
+          { className: "more" },
+          el(
+            "td",
+            { colSpan: on.length + 1 },
+            el(
+              "div",
+              { className: "explain" },
+              part("Equation", equation, ...terms),
+              part("With your companies", ...examples),
+              part("What it means", text(info.read)),
+              part("Rough guide", text(info.guide)),
+              part("Watch out", text(info.watch)),
+              part(
+                "Look at it together with",
+                text(info.together),
+                el("button", {
+                  className: "how",
+                  textContent: "Still unclear? Ask the AI",
+                  onclick: () => {
+                    $("aiQ").value =
+                      `I am still confused by ${name.replace(/ \(.*/, "")}. Can you explain it with a simple example?`;
+                    $("aiAsk").scrollIntoView({ block: "center" });
+                    $("aiQ").focus();
+                  },
+                }),
+              ),
+            ),
+          ),
+        );
+      }
+      function drawTable(on) {
+        lastFund = on;
+        const head = el(
+          "tr",
+          {},
+          el("th", { textContent: "Key figure" }),
+          ...on.map((s) => el("th", {}, el("span", {}, swatch(s), shortName(s)))),
+        );
+        const rows = FIGURES.flatMap(([key, name, help, unit, info]) =>
+          name
+            ? [
+                row(
+                  key,
+                  el(
+                    "tr",
+                    {},
+                    el(
+                      "td",
+                      {},
+                      name,
+                      el("small", { textContent: help }),
+                      el("button", {
+                        className: "how",
+                        textContent: (openRows.has(key) ? "▾" : "▸") + " Explain",
+                        ariaExpanded: openRows.has(key),
+                        onclick: () => {
+                          if (!openRows.delete(key)) openRows.add(key);
+                          drawTable(on);
+                          $("fTable").querySelector(`[data-row="${key}"] .how`).focus();
+                        },
+                      }),
+                    ),
+                    ...on.map((s) => {
+                      const x = accounts[s].now[key];
+                      return el("td", { textContent: show(x, unit), className: isNumber(x) ? "" : "none" });
+                    }),
+                  ),
+                ),
+                ...(openRows.has(key) ? [explanation(on, key, name, unit, info)] : []),
+              ]
+            : [el("tr", { className: "group" }, el("td", { textContent: key, colSpan: on.length + 1 }))],
+        );
+        const dates = el(
+          "tr",
+          {},
+          el("td", { className: "none", textContent: "Accounts up to" }),
+          ...on.map((s) =>
+            el("td", {
+              className: "none",
+              textContent: accounts[s].as_of ? niceDate(accounts[s].as_of) : "",
+            }),
+          ),
+        );
+        $("fTable").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows, dates)));
+        $("fNotes").replaceChildren(
+          ...on.flatMap((s) =>
+            accounts[s].notes.map((n) => el("p", {}, el("strong", { textContent: shortName(s) + ": " }), n)),
+          ),
+        );
+      }
+      function drawBars(on) {
+        $("fBars").replaceChildren(
+          ...BARS.map((key) => {
+            const [, name, help, unit] = figure(key);
+            const values = on.map((s) => accounts[s].now[key]);
+            const nums = values.filter(isNumber);
+            const lo = Math.min(0, ...nums),
+              size = Math.max(0, ...nums) - lo || 1;
+            return el(
+              "section",
+              {},
+              el("h3", { textContent: name }),
+              el("small", { textContent: help }),
+              ...on.map((s, i) => {
+                const x = values[i],
+                  bar = el("div");
+                if (isNumber(x)) {
+                  const fill = el("i");
+                  fill.style.cssText = `left:${((Math.min(x, 0) - lo) / size) * 100}%;width:${(Math.abs(x) / size) * 100}%;background:${colour(s)}`;
+                  bar.append(fill);
+                }
+                return el(
+                  "div",
+                  { className: "bar", title: nameOf(s) + ": " + show(x, unit) },
+                  el("span", { textContent: shortName(s) }),
+                  bar,
+                  el("b", { textContent: show(x, unit) }),
+                );
+              }),
+            );
+          }),
+        );
+      }
+      // Round steps for an axis from lo to hi
+      function steps(lo, hi, count = 5) {
+        const raw = (hi - lo) / count || 1,
+          p = 10 ** Math.floor(Math.log10(raw)),
+          st = [1, 2, 2.5, 5, 10].map((q) => q * p).find((q) => q >= raw * 0.999),
+          list = [];
+        for (let k = Math.floor(lo / st + 1e-9); k <= Math.ceil(hi / st - 1e-9); k++) list.push(k * st);
+        return list;
+      }
+      const axisText = (x, unit) => (unit === "%" ? +(x * 100).toFixed(1) + "%" : +x.toFixed(2) + "");
+      const withTitle = (node, text) => (node.append(sv("title", {}, text)), node);
+      function drawTrend(on) {
+        const g = $("fTrend"),
+          key = $("fPick").value,
+          [, name, help, unit, info] = figure(key),
+          W = g.clientWidth,
+          H = g.clientHeight;
+        $("fHelp").textContent = help + ". " + info.guide;
+        g.replaceChildren();
+        if (W < 80) return;
+        const today = Date.now() / DAY;
+        const lines = on
+          .map((s) => {
+            const a = accounts[s],
+              pts = a.years.map((y) => ({ d: Date.parse(y.date) / DAY, v: y[key], label: niceDate(y.date) }));
+            // Growth figures compare whole years, so they have no value for today
+            if (!["revenue_growth", "eps_growth", "shares"].includes(key))
+              pts.push({ d: today, v: a.now[key], label: "today" });
+            return { s, pts: pts.filter((p) => isNumber(p.v)) };
+          })
+          .filter((x) => x.pts.length);
+        if (!lines.length) {
+          g.append(sv("text", { x: 8, y: 30 }, "No values for this figure."));
+          return;
+        }
+        const all = lines.flatMap((x) => x.pts);
+        let d0 = Math.min(...all.map((p) => p.d)),
+          d1 = Math.max(...all.map((p) => p.d));
+        if (d0 === d1) d0 -= 365;
+        const ticks = steps(Math.min(0, ...all.map((p) => p.v)), Math.max(...all.map((p) => p.v), 0)),
+          l = 52,
+          r = 130,
+          t = 12,
+          b = 28;
+        const X = (d) => l + ((d - d0) / (d1 - d0)) * (W - l - r),
+          Y = (v) => t + ((ticks.at(-1) - v) / (ticks.at(-1) - ticks[0])) * (H - t - b);
+        for (const v of ticks)
+          g.append(
+            sv("line", {
+              x1: l,
+              x2: W - r,
+              y1: Y(v),
+              y2: Y(v),
+              stroke: Math.abs(v) < 1e-9 ? "var(--dim)" : "var(--line)",
+            }),
+            sv("text", { x: l - 8, y: Y(v) + 4, "text-anchor": "end" }, axisText(v, unit)),
+          );
+        for (let y = new Date(d0 * DAY).getUTCFullYear(); ; y++) {
+          const d = Date.UTC(y, 11, 31) / DAY;
+          if (d > d1 + 5) break;
+          if (d >= d0 - 5) g.append(sv("text", { x: X(d), y: H - 8, "text-anchor": "middle" }, y));
+        }
+        // Names at the line ends, moved apart where they would overlap
+        const ends = lines
+          .map((x) => ({ s: x.s, y: Y(x.pts.at(-1).v), x: X(x.pts.at(-1).d) }))
+          .sort((a, b) => a.y - b.y);
+        ends.forEach((e, i) => (e.ty = i ? Math.max(e.y, ends[i - 1].ty + 16) : e.y));
+        const over = ends.at(-1).ty - (H - b);
+        if (over > 0) ends.forEach((e) => (e.ty -= over));
+        for (const { s, pts } of lines) {
+          g.append(
+            sv("path", {
+              d: pts.map((p, i) => (i ? "L" : "M") + X(p.d).toFixed(1) + " " + Y(p.v).toFixed(1)).join(""),
+              fill: "none",
+              stroke: colour(s),
+              "stroke-width": 2,
+            }),
+          );
+          for (const p of pts)
+            g.append(
+              withTitle(
+                sv("circle", {
+                  cx: X(p.d),
+                  cy: Y(p.v),
+                  r: 5,
+                  fill: colour(s),
+                  stroke: "var(--page)",
+                  "stroke-width": 2,
+                }),
+                `${nameOf(s)}, ${p.label}: ${name} ${show(p.v, unit)}`,
+              ),
+            );
+        }
+        for (const e of ends) {
+          const text = shortName(e.s);
+          g.append(
+            sv("rect", { x: W - r + 12, y: e.ty - 5, width: 10, height: 10, rx: 2, fill: colour(e.s) }),
+            withTitle(
+              sv("text", { x: W - r + 27, y: e.ty + 4 }, text.length > 14 ? text.slice(0, 13) + "…" : text),
+              nameOf(e.s),
+            ),
+          );
+        }
+      }
+      // Price against quality: cheap and profitable companies are at the top left
+      function drawMap(on) {
+        const g = $("fMap"),
+          W = g.clientWidth,
+          H = g.clientHeight,
+          key = on.some((s) => accounts[s].now.roic === "not used") ? "roe" : "roic",
+          name = figure(key)[1];
+        $("fMapTitle").textContent = "What you pay and what you get";
+        g.replaceChildren();
+        if (W < 80) return;
+        const pts = [],
+          out = [];
+        for (const s of on) {
+          const x = accounts[s].now.pe,
+            y = accounts[s].now[key];
+          if (isNumber(x) && isNumber(y) && x <= 100) pts.push({ s, x, y });
+          else out.push(shortName(s) + " (P/E " + show(x, "x") + ")");
+        }
+        $("fMapNote").textContent =
+          `Further left is cheaper, further up is more profitable. A cheap share can also mean that investors expect lower profits.` +
+          (out.length ? " Not shown: " + out.join(", ") + "." : "");
+        if (!pts.length) return;
+        const xs = steps(0, Math.max(...pts.map((p) => p.x)) * 1.1),
+          ys = steps(Math.min(0, ...pts.map((p) => p.y)), Math.max(0.01, ...pts.map((p) => p.y)) * 1.1),
+          l = 52,
+          r = 20,
+          t = 28,
+          b = 42;
+        const X = (v) => l + (v / xs.at(-1)) * (W - l - r),
+          Y = (v) => t + ((ys.at(-1) - v) / (ys.at(-1) - ys[0])) * (H - t - b);
+        for (const v of ys)
+          g.append(
+            sv("line", { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: "var(--line)" }),
+            sv("text", { x: l - 8, y: Y(v) + 4, "text-anchor": "end" }, axisText(v, "%")),
+          );
+        for (const v of xs)
+          g.append(sv("text", { x: X(v), y: H - 22, "text-anchor": "middle" }, axisText(v, "x")));
+        g.append(
+          sv("text", { x: 0, y: 14 }, name + " ↑"),
+          sv("text", { x: W - r, y: H - 4, "text-anchor": "end" }, "P/E ratio →"),
+        );
+        const placed = [];
+        for (const p of pts.sort((a, b) => b.y - a.y)) {
+          const cx = X(p.x),
+            cy = Y(p.y),
+            text = shortName(p.s),
+            width = text.length * 7.2,
+            left = cx + 12 + width > W;
+          let ty = cy + 4;
+          const x0 = left ? cx - 12 - width : cx + 12;
+          while (placed.some((q) => Math.abs(q.ty - ty) < 15 && x0 < q.x0 + q.width && q.x0 < x0 + width))
+            ty += 15;
+          placed.push({ x0, width, ty });
+          g.append(
+            withTitle(
+              sv("circle", { cx, cy, r: 7, fill: colour(p.s), stroke: "var(--page)", "stroke-width": 2 }),
+              `${nameOf(p.s)}: P/E ${show(p.x, "x")}, ${name} ${show(p.y, "%")}`,
+            ),
+            sv("text", { x: left ? cx - 12 : cx + 12, y: ty, "text-anchor": left ? "end" : "start" }, text),
+          );
+        }
+      }
+      for (const [key, name] of FIGURES)
+        if (name) $("fPick").append(el("option", { value: key, textContent: name }));
+      $("fPick").onchange = () => drawTrend(lastFund);
+      const fro = new ResizeObserver(() => {
+        if (S.view !== "fund" || !lastFund.length) return;
+        drawTrend(lastFund);
+        drawMap(lastFund);
+      });
+      fro.observe($("fTrend"));
+      // ---- Start ----
+      autoView();
+      refresh();
+    </script>
+  </body>
+</html>
