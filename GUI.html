@@ -136,6 +136,14 @@
         flex: 1 1 280px;
         width: auto;
       }
+      #whyButtons {
+        flex: 1;
+        display: grid;
+        gap: 8px;
+      }
+      #ask .row button:first-child {
+        flex: 1;
+      }
       #aiIdeas {
         margin-top: 8px;
       }
@@ -268,6 +276,21 @@
         margin: 4px 0;
         padding-left: 18px;
         font-size: 13px;
+      }
+      #whyButtons[hidden] {
+        display: none;
+      }
+      #why table {
+        margin: 8px 0;
+        font-size: 13px;
+      }
+      #why td {
+        padding: 4px 0;
+        white-space: normal;
+      }
+      #why td + td {
+        padding-left: 8px;
+        white-space: nowrap;
       }
       #why section {
         background: var(--bg);
@@ -525,7 +548,10 @@
       <form id="ask">
         <label class="h" for="want">2. Search for companies to compare</label>
         <textarea id="want" rows="2" maxlength="300"></textarea>
-        <button id="go">Search</button>
+        <div class="row">
+          <button id="go">Search</button>
+          <button id="goStop" type="button" hidden>Stop</button>
+        </div>
       </form>
       <div id="note" class="dim" role="status"></div>
       <div class="row" id="picked"><small id="cnt"></small><button id="clr">Clear all</button></div>
@@ -570,6 +596,7 @@
       <div id="fund">
         <div class="row">
           <button id="aiGo">AI interpretation</button>
+          <button id="aiGoStop" hidden>Stop</button>
           <span id="aiNote" class="dim" role="status"></span>
         </div>
         <div id="aiText" hidden></div>
@@ -579,6 +606,7 @@
           <div class="row">
             <textarea id="aiQ" rows="2" maxlength="500"></textarea>
             <button id="aiSend">Ask</button>
+            <button id="aiStop" type="button" hidden>Stop</button>
           </div>
           <div class="row" id="aiIdeas"></div>
           <div id="aiAskNote" class="dim" role="status"></div>
@@ -611,8 +639,15 @@
         <button id="whyClose" aria-label="Close">✕</button>
       </header>
       <div id="whyFacts"></div>
-      <button id="whyGo">Explain with news</button>
+      <div class="row">
+        <div id="whyButtons">
+          <button id="whyGo">Explain with news</button>
+          <button id="whyLink">Connect news with fundamentals</button>
+        </div>
+        <button id="whyStop" hidden>Stop</button>
+      </div>
       <p id="whyNote" class="dim" role="status"></p>
+      <div id="whyStory"></div>
       <div id="whyDays"></div>
     </aside>
     <script type="module">
@@ -864,11 +899,10 @@
       function choose(x) {
         remember(x);
         if (x.symbol !== S.main) {
-          an++;
+          searching.stop();
           S.sel = [];
           S.found = [];
           note("");
-          $("go").disabled = false;
         }
         S.main = x.symbol;
         S.manual = false;
@@ -877,8 +911,7 @@
         refresh();
       }
       let qt,
-        qn = 0,
-        an = 0;
+        qn = 0;
       // Search box 1: company names, from Yahoo Finance
       $("q").oninput = () => {
         const q = $("q").value.trim(),
@@ -921,6 +954,43 @@
         if (e.key === "Enter") $("hits").querySelector("button")?.click();
         if (e.key === "Escape") $("hits").replaceChildren();
       };
+      // ---- Work of the AI that can be stopped ----
+      // Each kind has a Stop button and one or more start buttons. Only one job per kind runs at a time.
+      let jobCount = 0;
+      function aiWork(starters, stop) {
+        let running = "";
+        const show = (busy) => {
+          for (const id of [starters].flat()) $(id).disabled = busy;
+          $(stop).hidden = !busy;
+        };
+        return {
+          // Returns the name of the new job; it is sent along, so that Main.py can stop it
+          start() {
+            running = Date.now() + "-" + ++jobCount;
+            show(true);
+            return running;
+          },
+          isRunning: (name) => name === running,
+          end(name) {
+            if (name !== running) return;
+            running = "";
+            show(false);
+          },
+          stop() {
+            if (running) api("/api/stop?job=" + running).catch(() => {});
+            running = "";
+            show(false);
+          },
+        };
+      }
+      const searching = aiWork("go", "goStop"),
+        interpreting = aiWork("aiGo", "aiGoStop"),
+        asking = aiWork("aiSend", "aiStop"),
+        explaining = aiWork(["whyGo", "whyLink"], "whyStop");
+      $("goStop").onclick = () => {
+        searching.stop();
+        note("Search stopped.");
+      };
       // Search box 2: free text, answered by Competitor_Search.py
       function note(text, bad = false) {
         $("note").textContent = text;
@@ -930,20 +1000,19 @@
         e.preventDefault();
         if ($("go").disabled) return;
         const request = $("want").value.trim() || $("want").placeholder,
-          me = ++an,
+          job = searching.start(),
           began = Date.now();
-        $("go").disabled = true;
         const tick = () =>
-          me === an &&
+          searching.isRunning(job) &&
           note(
             `The AI on your computer is searching… ${Math.round((Date.now() - began) / 1000)} s. The first search takes longest.`,
           );
         tick();
         const timer = setInterval(tick, 1000);
         try {
-          const ask = new URLSearchParams({ request, company: S.main ? nameOf(S.main) : "" });
+          const ask = new URLSearchParams({ request, job, company: S.main ? nameOf(S.main) : "" });
           const r = await api("/api/competitors?" + ask);
-          if (me !== an) return;
+          if (!searching.isRunning(job)) return;
           const list = r.companies.filter((x) => x.symbol !== S.main);
           list.forEach(remember);
           S.found = list.map((x) => x.symbol);
@@ -958,10 +1027,10 @@
           save();
           paint();
         } catch (e) {
-          if (me === an) note(e.message, true);
+          if (searching.isRunning(job)) note(e.message, true);
         } finally {
           clearInterval(timer);
-          if (me === an) $("go").disabled = false;
+          searching.end(job);
         }
       };
       $("want").onkeydown = (e) => {
@@ -1003,10 +1072,9 @@
         };
       $("from").max = today();
       $("reset").onclick = () => {
-        an++;
+        searching.stop();
         S = structuredClone(DEFAULTS);
         $("want").value = "";
-        $("go").disabled = false;
         note("");
         closeHits();
         run++;
@@ -1398,11 +1466,12 @@
         drag = null;
       };
       // ---- Explaining the selected period (Period_Analysis.py) ----
-      let job = 0, // raised to stop a running explanation
+      let selection = 0, // counts selections, so that late answers are ignored
         period = null;
       const companies = () => [S.main, ...S.sel].join();
       function closePeriod() {
-        job++;
+        selection++;
+        explaining.stop();
         pick = period = null;
         $("why").hidden = true;
         render();
@@ -1421,13 +1490,15 @@
         return el("li", {}, a, more ? " (" + more + ")" : "");
       };
       async function showPeriod() {
-        const me = ++job;
+        const me = ++selection;
+        explaining.stop();
         period = null;
         $("why").hidden = false;
         $("whyTitle").textContent = nice(pick.a) + " to " + nice(pick.z);
         $("whyFacts").replaceChildren();
         $("whyDays").replaceChildren();
-        $("whyGo").hidden = true;
+        $("whyStory").replaceChildren();
+        $("whyButtons").hidden = true;
         $("whyNote").textContent = "Finding the key dates…";
         render();
         try {
@@ -1437,15 +1508,14 @@
             end: isoDay(pick.z),
           });
           const r = await api("/api/key_dates?" + ask);
-          if (me !== job) return;
+          if (me !== selection) return;
           period = r.companies;
         } catch (e) {
-          if (me === job) $("whyNote").textContent = e.message;
+          if (me === selection) $("whyNote").textContent = e.message;
           return;
         }
         $("whyNote").textContent = "";
-        $("whyGo").hidden = false;
-        $("whyGo").disabled = false;
+        $("whyButtons").hidden = false;
         $("whyGo").textContent = "Explain with news";
         $("whyFacts").replaceChildren(
           ...period.map((c) =>
@@ -1478,10 +1548,14 @@
           ),
         );
       }
-      $("whyGo").onclick = async () => {
-        const me = ++job,
-          list = period.flatMap((c) => c.days.map((d) => ({ c, d })));
-        $("whyGo").disabled = true;
+      const newsDone = () => period.every((c) => c.days.every((d) => d.done));
+      const newsButton = () => {
+        const some = period.some((c) => c.days.some((d) => d.done));
+        $("whyGo").textContent = newsDone() ? "Explain again" : some ? "Continue" : "Explain with news";
+      };
+      // Explain all dates that aren't explained yet. Returns false if stopped.
+      async function readNews(job) {
+        const list = period.flatMap((c) => c.days.filter((d) => !d.done).map((d) => ({ c, d })));
         for (const [i, { c, d }] of list.entries()) {
           const began = Date.now();
           const tick = () => {
@@ -1489,10 +1563,11 @@
             $("whyNote").textContent = `Reading the news for date ${i + 1} of ${list.length}… ${s} s`;
           };
           tick();
-          const timer = setInterval(() => me === job && tick(), 1000);
+          const timer = setInterval(() => explaining.isRunning(job) && tick(), 1000);
           let r;
           try {
             const ask = new URLSearchParams({
+              job,
               symbol: c.symbol,
               name: nameOf(c.symbol),
               date: d.date,
@@ -1502,10 +1577,10 @@
             });
             r = await api("/api/explain_day?" + ask);
           } catch (e) {
-            r = { problem: e.message, headlines: [], sources: [] };
+            r = { problem: e.message, headlines: [], sources: [], failed: true };
           }
           clearInterval(timer);
-          if (me !== job) return;
+          if (!explaining.isRunning(job)) return false;
           const parts = [];
           if (r.explanation)
             parts.push(
@@ -1530,10 +1605,146 @@
               }),
             );
           d.box.replaceChildren(...parts);
+          d.done = !r.failed;
+          d.explanation = r.explanation;
         }
+        newsButton();
+        return true;
+      }
+      $("whyGo").onclick = async () => {
+        if (newsDone()) {
+          period.forEach((c) => c.days.forEach((d) => (d.done = false)));
+          $("whyStory").replaceChildren(); // it was based on the earlier explanations
+        }
+        const job = explaining.start();
+        if (!(await readNews(job))) return;
         $("whyNote").textContent = "Done. The AI suggests likely reasons from headlines; check the sources.";
-        $("whyGo").textContent = "Explain again";
-        $("whyGo").disabled = false;
+        explaining.end(job);
+      };
+      // News and key figures together, by Connection.py. Reads the news first if that is still missing.
+      $("whyLink").onclick = async () => {
+        const job = explaining.start(),
+          start = isoDay(pick.a),
+          end = isoDay(pick.z);
+        const send = (address) => {
+          const list = period.map((c) => ({
+            symbol: c.symbol,
+            name: shortName(c.symbol),
+            industry: S.info[c.symbol]?.industry || "",
+            change: c.change,
+            market: c.market,
+            market_change: c.market_change,
+            days: c.days.map(({ date, change, explanation }) => ({ date, change, explanation })),
+          }));
+          return api(
+            address + "?" + new URLSearchParams({ job, companies: JSON.stringify(list), start, end }),
+          );
+        };
+        let timer;
+        $("whyStory").replaceChildren();
+        $("whyNote").textContent = "Loading company accounts…";
+        try {
+          const calculated = await send("/api/price_drivers"); // quick, so show it before the news
+          if (!explaining.isRunning(job)) return;
+          showStory(calculated);
+          if (!(await readNews(job))) return;
+          const began = Date.now();
+          const tick = () => {
+            const s = Math.round((Date.now() - began) / 1000);
+            $("whyNote").textContent = `Connecting the news with the fundamentals… ${s} s`;
+          };
+          tick();
+          timer = setInterval(() => explaining.isRunning(job) && tick(), 1000);
+          const x = await send("/api/connect");
+          if (!explaining.isRunning(job)) return;
+          showStory(x);
+          $("whyNote").textContent = x.problem;
+        } catch (e) {
+          if (explaining.isRunning(job)) $("whyNote").textContent = e.message;
+        } finally {
+          clearInterval(timer);
+          explaining.end(job);
+        }
+      };
+      // Table: price change = change in profit per share x change in P/E
+      function driverTable(d) {
+        if (d.problem) return el("p", { className: "dim", textContent: d.problem });
+        const row = (label, detail, change, strong) =>
+          el(
+            "tr",
+            {},
+            el(
+              "td",
+              {},
+              el(strong ? "strong" : "span", { textContent: label }),
+              el("div", { className: "dim", textContent: detail }),
+            ),
+            el("td", {}, el(strong ? "strong" : "span", { textContent: pct(change) })),
+          );
+        const year = (text) => text.slice(0, 4);
+        return el(
+          "table",
+          {},
+          el(
+            "tbody",
+            {},
+            row(
+              "Profit per share",
+              `${fmt(d.first_eps)} to ${fmt(d.last_eps)} ${d.currency}, years ${year(d.first_year)} and ${year(d.last_year)}`,
+              d.profit_change,
+            ),
+            row("Valuation (P/E)", `${d.first_pe.toFixed(1)} to ${d.last_pe.toFixed(1)}`, d.valuation_change),
+            row("Together: share price", "Both changes multiplied, in " + d.currency, d.price_change, true),
+          ),
+        );
+      }
+      function showStory(x) {
+        const split = x.companies.some((c) => !c.drivers.problem);
+        $("whyStory").replaceChildren(
+          el(
+            "section",
+            {},
+            el("h2", { textContent: "News and fundamentals together" }),
+            ...(x.overview ? [el("p", { textContent: x.overview })] : []),
+            ...x.companies.flatMap((c) => [
+              el("h3", { textContent: c.name }),
+              driverTable(c.drivers),
+              ...(c.explanation ? [el("p", { textContent: c.explanation })] : []),
+              ...(c.open ? [el("p", {}, el("strong", { textContent: "Still open: " }), c.open)] : []),
+            ]),
+            ...(split
+              ? [
+                  el(
+                    "details",
+                    {},
+                    el("summary", { textContent: "How to read the table" }),
+                    el("p", {
+                      textContent:
+                        "Share price = profit per share × P/E. If the profit per share rises from 10 to 11 (+10%) and the P/E from 20 to 24 (+20%), the price rises from 200 to 264: 1.10 × 1.20 = 1.32, so +32%.",
+                    }),
+                    el("p", {
+                      textContent:
+                        "The P/E part shows how expectations, interest rates and mood changed. The profit is that of the last financial year that had ended on the first and on the last day of the period.",
+                    }),
+                  ),
+                ]
+              : []),
+            el("p", {
+              className: "dim",
+              textContent:
+                "The table is calculated. The text is written by the AI on your computer from the reasons and figures. It shows what fits together, not what is proven, and isn't investment advice." +
+                (x.removed
+                  ? ` Left out: ${x.removed} sentence(s) with numbers that didn't match the facts, or with buying advice.`
+                  : ""),
+            }),
+          ),
+        );
+      }
+      $("whyStop").onclick = () => {
+        explaining.stop();
+        const finished = period.some((c) => c.days.some((d) => d.done));
+        $("whyNote").textContent = "Stopped." + (finished ? " The finished dates are kept." : "");
+        newsButton();
       };
       // ---- Values under the mouse pointer ----
       $("svg").onpointermove = (e) => {
@@ -1948,12 +2159,10 @@
         drawTrend(on);
         drawMap(on);
       }
-      let lastFund = [],
-        aiRun = 0;
+      let lastFund = [];
       const aiTexts = {}; // finished interpretations, by companies
       // ---- Questions to the AI (Interpretation.py) ----
       const talks = {}; // questions and answers, by companies
-      let askRun = 0;
       // How the figures may be called in a question
       const WORDS = {
         pe: /\bp\s*\/?\s*e\b|\bkgv\b|price.{0,4}earnings/i,
@@ -2029,16 +2238,18 @@
             el("button", {
               type: "button",
               textContent: t,
-              onclick: () => (($("aiQ").value = t), $("aiAsk").requestSubmit()),
+              onclick: () => {
+                $("aiQ").value = t;
+                $("aiQ").focus();
+              },
             }),
           ),
         );
       }
-      $("aiQ").onkeydown = (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          $("aiAsk").requestSubmit();
-        }
+      $("aiStop").onclick = () => {
+        asking.stop();
+        $("aiAskNote").textContent = "Stopped. Your question is still in the field.";
+        $("aiQ").focus();
       };
       $("aiAsk").onsubmit = async (e) => {
         e.preventDefault();
@@ -2046,15 +2257,14 @@
           on = lastFund,
           id = on.join();
         if (!question || $("aiSend").disabled) return;
-        const me = ++askRun,
+        const job = asking.start(),
           began = Date.now(),
           talk = (talks[id] ??= []);
         const tick = () => {
-          if (me === askRun)
+          if (asking.isRunning(job))
             $("aiAskNote").textContent =
               `The AI on your computer is thinking… ${Math.round((Date.now() - began) / 1000)} s`;
         };
-        $("aiSend").disabled = true;
         tick();
         const timer = setInterval(tick, 1000);
         try {
@@ -2078,21 +2288,22 @@
             "/api/question?" +
               new URLSearchParams({
                 question,
+                job,
                 background,
                 companies: JSON.stringify(aiCompanies(on)),
                 history: JSON.stringify(talk.slice(-2).map(({ question, answer }) => ({ question, answer }))),
               }),
           );
+          if (!asking.isRunning(job)) return;
           talk.push({ question, ...r });
-          if (me !== askRun) return;
           $("aiAskNote").textContent = "";
           $("aiQ").value = "";
           showTalk(on);
         } catch (e) {
-          if (me === askRun) $("aiAskNote").textContent = e.message;
+          if (asking.isRunning(job)) $("aiAskNote").textContent = e.message;
         } finally {
           clearInterval(timer);
-          if (me === askRun) $("aiSend").disabled = false;
+          asking.end(job);
         }
       };
       const aiCompanies = (on) =>
@@ -2100,11 +2311,9 @@
       function showInterpretation(on) {
         const x = aiTexts[on.join()];
         if (on.join() !== lastFund.join()) {
-          aiRun++; // the comparison changed: ignore an answer still on its way
-          $("aiGo").disabled = false;
+          interpreting.stop(); // the comparison changed: an answer still on its way no longer fits
           $("aiNote").textContent = "";
-          askRun++;
-          $("aiSend").disabled = false;
+          asking.stop();
           $("aiAskNote").textContent = "";
         }
         showTalk(on);
@@ -2136,32 +2345,35 @@
           }),
         );
       }
+      $("aiGoStop").onclick = () => {
+        interpreting.stop();
+        $("aiNote").textContent = "Stopped.";
+      };
       $("aiGo").onclick = async () => {
         const on = lastFund,
-          me = ++aiRun,
+          job = interpreting.start(),
           began = Date.now();
         const tick = () => {
-          if (me === aiRun)
+          if (interpreting.isRunning(job))
             $("aiNote").textContent =
               `The AI on your computer is thinking… ${Math.round((Date.now() - began) / 1000)} s`;
         };
-        $("aiGo").disabled = true;
         tick();
         const timer = setInterval(tick, 1000);
         try {
           const list = aiCompanies(on);
           const x = await api(
-            "/api/interpretation?" + new URLSearchParams({ companies: JSON.stringify(list) }),
+            "/api/interpretation?" + new URLSearchParams({ job, companies: JSON.stringify(list) }),
           );
+          if (!interpreting.isRunning(job)) return;
           aiTexts[on.join()] = x;
-          if (me !== aiRun) return;
           $("aiNote").textContent = on.length > 6 ? "Only the first 6 companies are included." : "";
           showInterpretation(on);
         } catch (e) {
-          if (me === aiRun) $("aiNote").textContent = e.message;
+          if (interpreting.isRunning(job)) $("aiNote").textContent = e.message;
         } finally {
           clearInterval(timer);
-          if (me === aiRun) $("aiGo").disabled = false;
+          interpreting.end(job);
         }
       };
       const openRows = new Set(); // figures whose explanation is open

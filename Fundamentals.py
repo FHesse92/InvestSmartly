@@ -2,6 +2,9 @@
 
 get_fundamentals(symbol, industry)   key figures now, the amounts behind them ("parts"),
                                      and key figures for each past year
+get_price_drivers(symbol, industry, start, end)
+                                     how much of a price change came from profit and
+                                     how much from the valuation (P/E)
 
 "Now" uses the last twelve months where Yahoo has them, otherwise the last
 annual report, together with today's share price. Past years use that year's
@@ -24,7 +27,8 @@ dividend_yield   dividends paid / market value
 payout           dividends paid / profit
 shares           change in the number of shares, as for revenue_growth
 """
-from bisect import bisect_right
+import math
+from bisect import bisect_left, bisect_right
 from datetime import date
 
 import Yahoo_Finance
@@ -57,7 +61,7 @@ def get_fundamentals(symbol, industry=""):
     if "auto manufacturers" in kind:
         notes.append("Car maker: the debt includes loans and leases to customers, so it looks high.")
 
-    certificate = symbol in CERTIFICATES or ("." not in symbol and history["currency"] != currency)
+    certificate = _is_certificate(symbol, history, currency)
     if certificate:
         notes.append("Shares traded in the USA may be certificates for several shares, so valuation "
                      "figures are left out. Choose the listing in the home country instead.")
@@ -75,6 +79,7 @@ def get_fundamentals(symbol, industry=""):
         before = {name: values.get(dates[i - 1]) for name, values in annual.items()} if i else {}
         years.append({
             "date": day,
+            "eps": _per_share(items),
             **_figures(_parts(items, market_value(day, items.get("OrdinarySharesNumber"))), financial),
             **_growth(before, items, 1),
         })
@@ -108,6 +113,71 @@ def get_fundamentals(symbol, industry=""):
             "shares_first": first.get("OrdinarySharesNumber"), "shares_last": last.get("OrdinarySharesNumber"),
         })
     return {"currency": currency, "as_of": as_of, "now": now, "parts": parts, "years": years, "notes": notes}
+
+
+def get_price_drivers(symbol, industry, start, end):
+    """Split a price change into profit per share and P/E: price = profit per share x P/E.
+
+    Uses the last financial year that had ended on the first and on the last day.
+    Also returns the key figures of the years in the period. "problem" says why there is no split.
+    """
+    data = get_fundamentals(symbol, industry)
+    history = Yahoo_Finance.get_price_history(symbol)
+    days = history["days"]
+    first, last = bisect_left(days, _day_number(start)), bisect_right(days, _day_number(end)) - 1
+    if last <= first:
+        return {"problem": "There are no prices in this period.", "years": [], "now": None, "notes": []}
+
+    ended = [year for year in data["years"] if _day_number(year["date"]) <= days[last]]
+    before = [year for year in ended if _day_number(year["date"]) <= days[first]]
+    result = {
+        "problem": "",
+        "years": ended[max(len(before) - 1, 0):],
+        "now": data["now"] if days[-1] - days[last] <= 30 else None,  # today's figures only fit a recent end
+        "notes": data["notes"],
+    }
+    if not ended:
+        result["problem"] = "Yahoo has no company accounts for this period."
+    elif not before:
+        result["problem"] = "Yahoo's accounts start with the year to %s, after the period began." % ended[0]["date"]
+    elif before[-1] is ended[-1]:
+        result["problem"] = ("No financial year ended in this period, so the yearly profit stayed the same. "
+                             "The price moved with the valuation, meaning expectations.")
+    elif _is_certificate(symbol, history, data["currency"]):
+        result["problem"] = "These shares may be certificates for several shares, so the P/E can't be calculated."
+    elif before[-1]["eps"] is None or ended[-1]["eps"] is None:
+        result["problem"] = "Yahoo has no profit per share for this period."
+    elif before[-1]["eps"] <= 0 or ended[-1]["eps"] <= 0:
+        result["problem"] = "The company made a loss in one of the years, so there is no useful P/E."
+    if result["problem"]:
+        return result
+
+    price_at, factor = _price_function(history, data["currency"]), SHARE_FACTOR.get(symbol, 1)
+    prices = [price_at(date.fromordinal(date(1970, 1, 1).toordinal() + days[i]).isoformat()) for i in (first, last)]
+    if not all(prices):
+        result["problem"] = "The exchange rate for this period is missing."
+        return result
+    first_eps, last_eps = before[-1]["eps"], ended[-1]["eps"]
+    first_pe, last_pe = prices[0] * factor / first_eps, prices[1] * factor / last_eps
+    profit, valuation = abs(math.log(last_eps / first_eps)), abs(math.log(last_pe / first_pe))
+    result.update({
+        "first_year": before[-1]["date"], "last_year": ended[-1]["date"], "currency": data["currency"],
+        "price_change": prices[1] / prices[0] - 1,
+        "profit_change": last_eps / first_eps - 1,
+        "valuation_change": last_pe / first_pe - 1,
+        "first_eps": first_eps / factor, "last_eps": last_eps / factor,
+        "first_pe": first_pe, "last_pe": last_pe,
+        "profit_weight": profit / (profit + valuation) if profit + valuation else 0,
+    })
+    return result
+
+
+def _is_certificate(symbol, history, currency):
+    return symbol in CERTIFICATES or ("." not in symbol and history["currency"] != currency)
+
+
+def _day_number(text):
+    return (date.fromisoformat(text) - date(1970, 1, 1)).days
 
 
 def _parts(items, value):
@@ -198,7 +268,7 @@ def _price_function(history, currency):
     rate_from, rate_to = (None, None) if same else (euro_rate(history["currency"]), euro_rate(currency))
 
     def price_at(day=None):
-        number = history["days"][-1] if day is None else (date.fromisoformat(day) - date(1970, 1, 1)).days
+        number = history["days"][-1] if day is None else _day_number(day)
         price = value_on(history, number)
         if same or price is None:
             return price

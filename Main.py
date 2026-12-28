@@ -8,6 +8,7 @@ Main.py                starts the program and connects the GUI to the data
 Yahoo_Finance.py       all calls to Yahoo Finance
 Fundamentals.py        calculates key figures such as the P/E ratio
 Interpretation.py      lets the AI put the key figures into words
+Connection.py          connects the news of a period with the key figures
 Competitor_Search.py   finds competitors
 Period_Analysis.py     finds and explains the key dates of a selected period
 News_Search.py         finds news articles
@@ -23,6 +24,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
 import Competitor_Search
+import Connection
 import Fundamentals
 import Interpretation
 import Local_AI
@@ -49,6 +51,13 @@ def answer_question(args):
         args.get("background", ""), json.loads(args.get("history", "[]")))
 
 
+def stop_ai(args):
+    """Stop the AI's work on a request, named by the GUI when it was sent."""
+    if args.get("job"):
+        Local_AI.stop_job(args["job"])
+    return {}
+
+
 # What the GUI can ask for: address -> function that returns the answer
 DATA_REQUESTS = {
     "/api/history": lambda args: Yahoo_Finance.get_price_history(args.get("symbol", "")),
@@ -56,6 +65,7 @@ DATA_REQUESTS = {
         args.get("symbol", ""), args.get("industry", "")),
     "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
     "/api/question": answer_question,
+    "/api/stop": stop_ai,
     "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
     "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
     "/api/competitors": lambda args: Competitor_Search.find_competitors(
@@ -63,12 +73,16 @@ DATA_REQUESTS = {
     "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
         args.get("symbols", "").split(","), args.get("start", ""), args.get("end", "")),
     "/api/explain_day": explain_day,
+    "/api/price_drivers": lambda args: Connection.calculate(
+        json.loads(args.get("companies", "[]")), args.get("start", ""), args.get("end", "")),
+    "/api/connect": lambda args: Connection.connect(
+        json.loads(args.get("companies", "[]")), args.get("start", ""), args.get("end", "")),
 }
 
 # Problems that are shown to the user in plain words
 KNOWN_PROBLEMS = (
     Yahoo_Finance.YahooError, Competitor_Search.SearchError, Local_AI.AIError, Period_Analysis.PeriodError,
-    Interpretation.InterpretationError)
+    Interpretation.InterpretationError, Connection.ConnectionProblem)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -86,8 +100,11 @@ class RequestHandler(BaseHTTPRequestHandler):
             return self.send(200, (FOLDER / "Penguin.svg").read_bytes(), "image/svg+xml")
         if url.path not in DATA_REQUESTS:
             return self.send_json(404, {"error": "Not found"})
+        args = dict(parse_qsl(url.query))
+        if url.path != "/api/stop":
+            Local_AI.start_job(args.get("job", ""))
         try:
-            self.send_json(200, DATA_REQUESTS[url.path](dict(parse_qsl(url.query))))
+            self.send_json(200, DATA_REQUESTS[url.path](args))
         except KNOWN_PROBLEMS as error:
             self.send_json(502, {"error": str(error)})
         except (KeyError, ValueError):

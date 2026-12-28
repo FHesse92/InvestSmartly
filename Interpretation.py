@@ -94,18 +94,10 @@ def interpret(companies):
     """Return the AI's checked interpretation."""
     facts, names = _facts(companies[:MAX_COMPANIES])
     answer = Local_AI.ask(INSTRUCTIONS, facts, ANSWER_FORMAT, max_words=600)
-    allowed = _numbers(facts)
     removed = []
 
     def checked(text):
-        good = []
-        for sentence in re.split(r"(?<=[.!?])\s+", str(text or "").strip()):
-            wrong = any(not _is_known(number, allowed) for number in _numbers(sentence))
-            if sentence and (wrong or ADVICE.search(sentence)):
-                removed.append(sentence)
-            elif sentence:
-                good.append(sentence)
-        return " ".join(good)
+        return keep_correct(text, facts, removed)
 
     result = {"overview": checked(answer.get("overview")), "companies": [], "check_next": []}
     for entry in answer.get("companies") or []:
@@ -118,6 +110,18 @@ def interpret(companies):
     if not result["overview"] and not result["companies"]:
         raise InterpretationError("The AI's answer didn't match the figures, so it isn't shown. Try again.")
     return result
+
+
+def keep_correct(text, facts, removed):
+    """Leave out sentences with buying advice or numbers that aren't in the facts; collect them in removed."""
+    allowed, good = _numbers(facts), []
+    for sentence in re.split(r"(?<=[.!?])\s+", str(text or "").strip()):
+        wrong = any(not _is_known(number, allowed) for number in _numbers(sentence))
+        if sentence and (wrong or ADVICE.search(sentence)):
+            removed.append(sentence)
+        elif sentence:
+            good.append(sentence)
+    return " ".join(good)
 
 
 def answer(question, companies, background="", history=()):
@@ -181,7 +185,7 @@ def _facts(companies):
         numbers = [value for _, value in values if isinstance(value, float)]
         parts = []
         for name, value in values:
-            text = _text(value, unit)
+            text = as_text(value, unit)
             if len(numbers) > 1 and isinstance(value, float):
                 text += " (highest)" if value == max(numbers) else " (lowest)" if value == min(numbers) else ""
             parts.append(name + " " + text)
@@ -194,11 +198,11 @@ def _facts(companies):
             years = [(y["date"][:4], y[key]) for y in data["years"] if isinstance(y.get(key), float)]
             if len(years) > 1:
                 lines.append("- %s, %s: %s in %s, %s in %s" % (
-                    name, title, _text(years[0][1], unit), years[0][0], _text(years[-1][1], unit), years[-1][0]))
+                    name, title, as_text(years[0][1], unit), years[0][0], as_text(years[-1][1], unit), years[-1][0]))
     return "\n".join(lines), [name for name, _, _ in found]
 
 
-def _text(value, unit):
+def as_text(value, unit):
     if not isinstance(value, float):
         return value or "no data"
     return "%.1f%%" % (value * 100) if unit == "%" else "%.1f" % value

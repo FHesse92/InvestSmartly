@@ -97,6 +97,7 @@ def explain_day(symbol, name, day, change, market, market_change):
     articles, note = News_Search.find_articles(symbol, term, when, rising=change > 0)
     result = {
         "explanation": "", "sources": [], "headlines": headlines, "problem": note, "note": "",
+        "failed": False,  # True: worth trying again
         "search_link": News_Search.google_link(term, when),
     }
     if not articles:
@@ -111,6 +112,7 @@ def explain_day(symbol, name, day, change, market, market_change):
     try:
         answer = Local_AI.ask(INSTRUCTIONS, question, ANSWER_FORMAT, max_words=250)
     except Local_AI.AIError as error:
+        result["failed"] = True
         result["problem"] = str(error)  # the headlines are still worth showing
         return result
 

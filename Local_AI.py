@@ -1,6 +1,8 @@
 """Talks to the free AI model that runs on this computer (Ollama).
 
 ask(instructions, question, answer_format)   returns the AI's answer as data
+start_job(name)                              names the work of the current request
+stop_job(name)                               stops it, also inside Ollama
 
 One-time setup:
 1. Install Ollama from https://ollama.com/download
@@ -8,16 +10,18 @@ One-time setup:
 """
 import json
 import socket
-from urllib.error import HTTPError
-from urllib.request import ProxyHandler, Request, build_opener
+import threading
+from http.client import HTTPConnection, HTTPException
 
 MODEL = "qwen3:8b"  # with 8 GB of memory or less, use "qwen3:4b"
-OLLAMA_URL = "http://127.0.0.1:11434"
+OLLAMA_ADDRESS = ("127.0.0.1", 11434)
 CONTEXT_SIZE = 8192  # how much text the AI can take in at once; more needs more memory
 TIMEOUT_SECONDS = 600  # a slow computer can need minutes for the first answer
 
-# Talk to Ollama directly, also when the network uses a proxy
-_open = build_opener(ProxyHandler({})).open
+_request = threading.local()  # every request from the GUI runs in its own thread
+_lock = threading.Lock()
+_connections = {}  # job name -> open connection to Ollama
+_stopped = set()  # names of jobs that were stopped
 
 
 class AIError(Exception):
@@ -55,19 +59,47 @@ def _choose_model():
     return local[0]
 
 
-def _call(path, content=None):
-    body = json.dumps(content).encode("utf-8") if content else None
-    request = Request(OLLAMA_URL + path, data=body, headers={"Content-Type": "application/json"})
-    try:
-        with _open(request, timeout=TIMEOUT_SECONDS) as response:
-            return json.load(response)
-    except HTTPError as error:
+def start_job(name):
+    """Name the work of the current request, so that it can be stopped."""
+    _request.job = name
+
+
+def stop_job(name):
+    """Stop a job. Ollama stops writing as soon as the connection is closed."""
+    with _lock:
+        _stopped.add(name)
+        connection = _connections.get(name)
+    if connection and connection.sock:
         try:
-            reason = json.load(error)["error"]
-        except (KeyError, TypeError, ValueError):
-            reason = "error %d" % error.code
-        raise AIError("Ollama reported: %s" % reason)
-    except (TimeoutError, socket.timeout):
-        raise AIError("The AI took too long. Try a smaller model, such as qwen3:4b.")
-    except (OSError, ValueError):
+            connection.sock.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # it had just finished
+
+
+def _call(path, content=None):
+    job = getattr(_request, "job", "")
+    body = json.dumps(content).encode("utf-8") if content else None
+    connection = HTTPConnection(*OLLAMA_ADDRESS, timeout=TIMEOUT_SECONDS)
+    try:
+        connection.connect()
+        with _lock:
+            if job in _stopped:
+                raise AIError("Stopped.")
+            if job:
+                _connections[job] = connection
+        connection.request("POST" if body else "GET", path, body, {"Content-Type": "application/json"})
+        response = connection.getresponse()
+        answer = json.loads(response.read())
+        if response.status != 200:
+            raise AIError("Ollama reported: %s" % answer.get("error", "error %d" % response.status))
+        return answer
+    except (OSError, ValueError, HTTPException) as error:
+        if job in _stopped:
+            raise AIError("Stopped.")
+        if isinstance(error, (TimeoutError, socket.timeout)):
+            raise AIError("The AI took too long. Try a smaller model, such as qwen3:4b.")
         raise AIError("Ollama isn't running. Start it from the Start menu, or install it from ollama.com/download")
+    finally:
+        with _lock:
+            _connections.pop(job, None)
+        connection.close()
