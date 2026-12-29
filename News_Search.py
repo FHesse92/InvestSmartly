@@ -81,16 +81,18 @@ def find_articles(symbol, term, day, rising):
     if key in _cache:
         return _cache[key], ""
 
-    company_news, reason = [], "No company news was found for this date."
+    company_news, reasons = [], []
     for source in (_from_gdelt, _from_ollama):
         try:
             company_news = _without_repeats(source(term, day, rising))[:MAX_ARTICLES]
         except (OSError, ValueError, KeyError, TypeError) as error:
             if isinstance(error, _Unavailable):
-                reason = str(error)
+                reasons.append(str(error))
             continue
         if company_news:
             break
+
+    reason = " ".join(reasons) or "No company news was found for this date."
 
     other = []
     for source in (lambda: _from_sec(symbol, day), lambda: _from_wikipedia(day)):
@@ -175,16 +177,31 @@ def _from_gdelt(term, day, rising):
     ]
 
 
+OLLAMA_REST_SECONDS = 3600
+OLLAMA_REFUSALS = {
+    401: "Ollama's web search didn't accept the key in OLLAMA_API_KEY.",
+    402: "Ollama's web search needs paid credits in your Ollama account (402). The AI on this computer stays free.",
+    429: "Ollama's web search has reached its limit for now.",
+}
+_ollama = {"blocked_until": 0, "reason": ""}
+
+
 def _from_ollama(term, day, rising):
     key = os.environ.get("OLLAMA_API_KEY", "").strip()
     if not key:
         return []
+    if time.time() < _ollama["blocked_until"]:
+        raise _Unavailable(_ollama["reason"])
     words = "%s shares %s %s why" % (term, "rise" if rising else "fall", day.strftime("%B %d %Y"))
     body = json.dumps({"query": words, "max_results": 8}).encode("utf-8")
     try:
         answer = json.loads(_download("https://ollama.com/api/web_search", body, {"Authorization": "Bearer " + key}))
     except OSError as error:
-        raise _Unavailable("Ollama's web search refused the request (%s)." % getattr(error, "code", "no connection"))
+        code = getattr(error, "code", None)
+        reason = OLLAMA_REFUSALS.get(code, "Ollama's web search didn't work (%s)." % (code or "no connection"))
+        if code in OLLAMA_REFUSALS:  # the next date would be refused too
+            _ollama.update(blocked_until=time.time() + OLLAMA_REST_SECONDS, reason=reason)
+        raise _Unavailable(reason)
     return [
         _article(r.get("title"), r.get("url"), urlsplit(r.get("url") or "").hostname, "", r.get("content"))
         for r in answer.get("results") or []
