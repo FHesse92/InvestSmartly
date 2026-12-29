@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Penguin's Money</title>
-    <link rel="icon" type="image/svg+xml" href="/Penguin.svg" />
+    <title>InvestSmartly</title>
+    <link rel="icon" type="image/svg+xml" href="/Brain_Curve.svg" />
     <style>
       :root {
         /* Colours: first value for light mode, second for dark mode */
@@ -51,12 +51,58 @@
       }
       /* Fundamentals view */
       body.fund .prices,
+      body.risk .growth,
+      body.risk #logBox,
+      body:not(.risk) #risk,
+      body.noIndex #indexBox,
       body:not(.fund) #fund {
         display: none;
       }
       #fund h2 {
         font-size: 19px;
         margin: 28px 0 10px;
+      }
+      #risk h2 {
+        font-size: 17px;
+        margin: 24px 0 4px;
+      }
+      #risk h4 {
+        margin: 14px 0 2px;
+        font-size: 14px;
+      }
+      #rTable .dim {
+        white-space: nowrap;
+      }
+      #rTable i.k,
+      #rMatrix i.k,
+      #indexAbout i.k {
+        vertical-align: middle;
+      }
+      #risk details {
+        margin: 12px 0;
+      }
+      #risk details p,
+      #rPairs,
+      #indexAbout p {
+        max-width: 80ch;
+        margin: 6px 0;
+      }
+      #rMatrix {
+        width: auto;
+      }
+      #rMatrix td,
+      #rMatrix th {
+        padding: 8px 12px;
+        text-align: center;
+      }
+      #rMatrix th:first-child {
+        text-align: left;
+      }
+      #indexAbout:not(:empty) {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 10px 16px;
+        margin: 16px 0;
       }
       .scroll {
         overflow-x: auto;
@@ -292,6 +338,30 @@
         padding-left: 8px;
         white-space: nowrap;
       }
+      /* Parts about one company, in the colour of its curve; --curve is set by inColour */
+      #why .ofCompany.ofCompany {
+        border-left: 5px solid var(--curve);
+        background: color-mix(in srgb, var(--curve) 11%, var(--bg));
+      }
+      /* The curve's colour, slightly closer to the text colour so that it stays readable */
+      #whyFacts strong {
+        color: color-mix(in srgb, var(--curve) 75%, var(--ink));
+      }
+      #why div.ofCompany {
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin: 10px 0;
+      }
+      #why h4 {
+        margin: 12px 0 4px;
+        font-size: 14px;
+      }
+      #why .eq {
+        font-size: 13px;
+      }
+      #why div.ofCompany h3 {
+        margin: 0;
+      }
       #why section {
         background: var(--bg);
         border-radius: 6px;
@@ -353,9 +423,45 @@
         margin-left: auto;
       }
       .hit {
-        display: flex;
+        display: grid;
+        grid-template-columns: 1fr auto; /* company, "+ Add", and the link below */
       }
-      .hit button:last-child {
+      .hit + .hit {
+        border-top: 1px solid var(--line);
+      }
+      .about {
+        display: block;
+        font-size: 13px;
+        line-height: 1.35;
+        margin-top: 2px;
+      }
+      .wiki {
+        display: inline-block;
+        font-size: 13px;
+        color: var(--acc);
+      }
+      #hits .wiki {
+        grid-column: 1 / -1;
+        justify-self: start;
+        margin: 0 10px 8px;
+      }
+      .wiki[hidden],
+      #hits .source[hidden],
+      .about:empty {
+        display: none;
+      }
+      #hits .source {
+        display: block;
+        padding: 6px 10px;
+        border-top: 1px solid var(--line);
+      }
+      #hits .hit button:first-child {
+        flex: 1;
+        min-width: 0;
+        white-space: normal;
+        color: var(--ink);
+      }
+      .hit button + button {
         flex: none;
         width: auto !important;
         color: var(--acc);
@@ -379,7 +485,7 @@
         background: var(--bg);
         border: 1px solid var(--line);
         border-radius: 6px;
-        max-height: 260px;
+        max-height: min(440px, 55vh);
         overflow: auto;
         flex: none;
       }
@@ -541,7 +647,7 @@
   </head>
   <body>
     <aside>
-      <div id="brand"><img src="/Penguin.svg" alt="" width="52" height="52" /> Penguin's Money</div>
+      <div id="brand"><img src="/Brain_Curve.svg" alt="" width="52" height="52" /> InvestSmartly</div>
       <label class="h" for="q">1. Choose a company</label>
       <input id="q" type="text" autocomplete="off" placeholder="Type a name, e.g. Trane" />
       <div id="hits"></div>
@@ -563,13 +669,14 @@
       <div class="row" id="bar">
         <div class="seg" id="view">
           <button data-v="idx">Compare growth</button><button data-v="price">Share price</button
-          ><button data-v="fund">Fundamentals</button>
+          ><button data-v="risk">Risk</button><button data-v="fund">Fundamentals</button>
         </div>
         <div class="seg prices" id="rng"></div>
         <label class="row prices">From <input type="date" id="from" min="1970-01-01" /></label>
         <label class="row prices"><input type="checkbox" id="div" /> Include dividends</label>
         <label class="row prices"><input type="checkbox" id="fx" /> Convert to euro</label>
-        <label class="row prices"><input type="checkbox" id="log" /> Log scale</label>
+        <label class="row prices" id="logBox"><input type="checkbox" id="log" /> Log scale</label>
+        <label class="row prices" id="indexBox"><input type="checkbox" id="index" /> Show index</label>
         <button id="reset" title="Clears all companies and settings">Reset</button>
       </div>
       <div id="msg" class="dim" role="status"></div>
@@ -579,7 +686,7 @@
         <svg id="svg" role="img" aria-label="Share price chart"></svg>
         <div id="tip" hidden></div>
       </div>
-      <div style="overflow-x: auto" class="prices">
+      <div style="overflow-x: auto" class="prices growth">
         <table>
           <thead>
             <tr>
@@ -593,6 +700,14 @@
           <tbody id="tb"></tbody>
         </table>
       </div>
+      <div id="risk" class="prices">
+        <div class="scroll"><table id="rTable"></table></div>
+        <details id="rHow"></details>
+        <h2>Do they move together?</h2>
+        <p id="rPairs" class="dim"></p>
+        <div class="scroll"><table id="rMatrix"></table></div>
+      </div>
+      <div id="indexAbout" class="prices"></div>
       <div id="fund">
         <div class="row">
           <button id="aiGo">AI interpretation</button>
@@ -629,8 +744,8 @@
         <div id="fMapNote" class="dim"></div>
       </div>
       <p class="dim">
-        Data: Yahoo Finance, for personal use; prices can be delayed or contain errors. Past performance
-        doesn't predict future results.
+        Data: Yahoo Finance, for personal use. Company descriptions: Wikipedia (CC BY-SA). Prices can be
+        delayed or contain errors. Past performance doesn't predict future results.
       </p>
     </main>
     <aside id="why" hidden>
@@ -696,6 +811,7 @@
         div: false,
         fx: false, // false = company currency, true = euro
         log: false,
+        index: true, // show the market index
         saved: 2, // version of these saved settings
       };
       const DEFAULTS = structuredClone(S);
@@ -706,7 +822,7 @@
         const old = JSON.parse(localStorage.stockcompare2 || "{}");
         S = { ...S, saved: old.main ? 0 : 2, ...old };
         // Settings saved by older versions: euro was the default and had its own view
-        if (!(S.view in { idx: 1, price: 1, fund: 1 }) || !S.saved) {
+        if (!(S.view in { idx: 1, price: 1, risk: 1, fund: 1 }) || !S.saved) {
           S.fx = false;
           if (S.view !== "idx") S.view = "price";
         }
@@ -724,12 +840,13 @@
           localStorage.stockcompare2 = JSON.stringify(S);
         } catch {}
       };
-      const nameOf = (s) => S.info[s]?.name || s;
+      const indexOf = {}; // symbol of an index -> its name, explanation and line pattern
+      const nameOf = (s) => S.info[s]?.name || indexOf[s]?.name || s;
       // ---- Prices, from Main.py ----
       const data = {},
         errs = {},
         slot = {};
-      const colour = (s) => COL[slot[s] % COL.length];
+      const colour = (s) => (s in indexOf ? "var(--dim)" : COL[slot[s] % COL.length]); // an index is grey
       function slots() {
         const on = [S.main, ...S.sel].filter(Boolean);
         for (const s in slot) if (!on.includes(s)) delete slot[s];
@@ -803,6 +920,25 @@
         }
         return { T, V };
       }
+      // The market indexes that fit the companies, chosen by Market_Indexes.py, with their prices
+      const indexCache = {};
+      async function findIndexes() {
+        if (!S.index) return [];
+        const key = companies();
+        try {
+          indexCache[key] ??= await api("/api/indexes?" + new URLSearchParams({ symbols: key }));
+        } catch {
+          return []; // only an extra: the companies are shown without it
+        }
+        const list = indexCache[key].map((x, i) => ({
+          ...x,
+          dash: ["7 4", "2 3", "14 5", "4 8"][i % 4],
+          versions: [x.price, x.total].filter(Boolean),
+        }));
+        for (const x of list) for (const s of x.versions) indexOf[s] = x;
+        await Promise.all(list.flatMap((x) => x.versions.map((s) => load(s))));
+        return list;
+      }
       // ---- Refresh the screen ----
       let run = 0,
         shown = null;
@@ -826,11 +962,20 @@
           return showFundamentals(me, on);
         }
         $("msg").textContent = "Loading prices…";
-        await Promise.all(on.map((s) => load(s)));
+        const [indexes] = await Promise.all([
+          S.view === "price" ? [] : findIndexes(),
+          ...on.map((s) => load(s)),
+        ]);
         if (me !== run) return;
         if (S.fx)
           await Promise.all(
-            [...new Set(on.filter((s) => data[s]).map((s) => data[s].currency))]
+            [
+              ...new Set(
+                [...on, ...indexes.flatMap((x) => x.versions)]
+                  .filter((s) => data[s])
+                  .map((s) => data[s].currency),
+              ),
+            ]
               .filter((c) => c && c !== "EUR")
               .map(loadRate),
           );
@@ -839,17 +984,13 @@
         try {
           localStorage.stockcompare_drawing = "1";
         } catch {}
-        draw();
+        draw(indexes);
         try {
           delete localStorage.stockcompare_drawing;
         } catch {}
       }
       function paint() {
-        $("t").textContent = S.sel.length
-          ? "Company Comparison"
-          : S.main
-            ? nameOf(S.main)
-            : "Penguin's Money";
+        $("t").textContent = S.sel.length ? "Company Comparison" : S.main ? nameOf(S.main) : "InvestSmartly";
         document.body.classList.toggle("fund", S.view === "fund" && !!S.main);
         for (const b of $("view").children) b.setAttribute("aria-pressed", b.dataset.v === S.view);
         for (const b of $("rng").children) b.setAttribute("aria-pressed", !S.from && b.dataset.r === S.range);
@@ -857,6 +998,9 @@
         $("div").checked = S.div;
         $("log").checked = S.log;
         $("fx").checked = S.fx;
+        $("index").checked = S.index;
+        document.body.classList.toggle("risk", S.view === "risk" && !!S.main);
+        document.body.classList.toggle("noIndex", S.view === "price"); // points and prices don't share a scale
         $("want").placeholder = "Find competitor companies to " + (S.main ? nameOf(S.main) : "Trane");
         $("cnt").textContent = S.sel.length + " added";
         $("picked").hidden = !S.sel.length;
@@ -869,14 +1013,27 @@
             c.dataset.s = s;
             c.onchange = () => toggle(s, c.checked);
             const more = [S.info[s]?.industry, S.info[s]?.exchange].filter(Boolean).join(", ");
-            return el("label", {}, c, el("span", {}, nameOf(s), el("small", { textContent: more })));
+            return el(
+              "label",
+              {},
+              c,
+              el(
+                "span",
+                {},
+                nameOf(s),
+                el("small", { textContent: more }),
+                aboutLine(s),
+                wikiLink(s, nameOf(s)),
+              ),
+            );
           }),
         );
         $("peers").scrollTop = keep;
+        if (list.length) describe(list.map((s) => ({ symbol: s, name: nameOf(s) })));
       }
       // ---- Choosing companies ----
       function autoView() {
-        if (!S.manual && S.view !== "fund") S.view = S.sel.length ? "idx" : "price";
+        if (!S.manual && !["fund", "risk"].includes(S.view)) S.view = "idx";
       }
       function toggle(s, on) {
         S.sel = S.sel.filter((x) => x !== s);
@@ -889,6 +1046,49 @@
       }
       const remember = (x) =>
         (S.info[x.symbol] = { name: x.name, exchange: x.exchange, industry: x.industry });
+      // ---- One-line descriptions of companies, by Company_Descriptions.py ----
+      const about = {}; // symbol -> { text, url }, null if there is none
+      const aboutLine = (s) => {
+        const line = el("span", { className: "about", textContent: about[s]?.text || "" });
+        line.dataset.about = s;
+        return line;
+      };
+      const wikiLink = (s, name) => {
+        const link = el("a", {
+          className: "wiki",
+          target: "_blank",
+          rel: "noopener noreferrer",
+          textContent: "Read more on Wikipedia",
+          ariaLabel: "Read more about " + name + " on Wikipedia (new tab)",
+        });
+        link.dataset.wiki = s;
+        fillLink(link);
+        return link;
+      };
+      function fillLink(link) {
+        const url = about[link.dataset.wiki]?.url || "";
+        link.hidden = !url.startsWith("https://en.wikipedia.org/wiki/");
+        if (!link.hidden) link.href = url;
+      }
+      // Names are shown at once; the descriptions are filled in when they arrive
+      async function describe(list) {
+        const missing = list.filter((x) => !(x.symbol in about));
+        if (missing.length) {
+          const ask = missing.map(({ symbol, name }) => ({ symbol, name }));
+          let found = {};
+          try {
+            found = await api("/api/descriptions?" + new URLSearchParams({ companies: JSON.stringify(ask) }));
+          } catch {
+            return; // only an extra: the search works without it
+          }
+          Object.assign(about, found);
+        }
+        for (const line of document.querySelectorAll("[data-about]"))
+          line.textContent = about[line.dataset.about]?.text || "";
+        document.querySelectorAll("[data-wiki]").forEach(fillLink);
+        for (const note of document.querySelectorAll(".source"))
+          note.hidden = !list.some((x) => about[x.symbol]);
+      }
       const closeHits = () => {
         qn++;
         clearTimeout(qt);
@@ -919,15 +1119,22 @@
         clearTimeout(qt);
         if (q.length < 2) return $("hits").replaceChildren();
         qt = setTimeout(async () => {
-          let list;
+          let list,
+            r = [];
           try {
-            const r = await api("/api/search?q=" + encodeURIComponent(q));
+            r = await api("/api/search?q=" + encodeURIComponent(q));
             list = r.map((x) => {
               const more = [x.symbol, x.exchange, x.industry].filter(Boolean).join(" · ");
               const row = el(
                 "div",
                 { className: "hit" },
-                el("button", { onclick: () => choose(x) }, x.name + " ", el("small", { textContent: more })),
+                el(
+                  "button",
+                  { onclick: () => choose(x) },
+                  x.name + " ",
+                  el("small", { textContent: more }),
+                  aboutLine(x.symbol),
+                ),
               );
               if (S.main && x.symbol !== S.main && !S.sel.includes(x.symbol))
                 row.append(
@@ -941,13 +1148,21 @@
                     },
                   }),
                 );
+              row.append(wikiLink(x.symbol, x.name)); // outside the button, so that it doesn't select the company
               return row;
             });
             if (!list.length) list = [el("small", { textContent: "No listed company found." })];
           } catch (e) {
             list = [el("small", { textContent: e.message })];
           }
-          if (me === qn) $("hits").replaceChildren(...list);
+          if (me !== qn) return;
+          const source = el("small", {
+            className: "source",
+            textContent: "Descriptions from Wikipedia (CC BY-SA)",
+            hidden: true,
+          });
+          $("hits").replaceChildren(...list, source);
+          describe(r);
         }, 300);
       };
       $("q").onkeydown = (e) => {
@@ -1096,7 +1311,7 @@
           $("err").textContent = "That start date wasn't used. Pick one between 1970 and today.";
         }
       };
-      for (const k of ["div", "fx", "log"])
+      for (const k of ["div", "fx", "log", "index"])
         $(k).onchange = () => {
           S[k] = $(k).checked;
           refresh();
@@ -1113,7 +1328,7 @@
             year: "numeric",
             timeZone: "UTC",
           });
-      function draw() {
+      function draw(indexes) {
         const eur = S.fx,
           on = [S.main, ...S.sel],
           bad = [],
@@ -1136,6 +1351,7 @@
         $("tb").replaceChildren();
         $("sub").textContent = "";
         $("tip").hidden = true;
+        for (const id of ["indexAbout", "rTable", "rMatrix"]) $(id).replaceChildren();
         if (!L.length) return;
         const end = Math.max(...L.map((x) => x.T.at(-1)));
         let want = -1e9;
@@ -1146,7 +1362,8 @@
           want = d / DAY;
         }
         const late = L.reduce((a, b) => (b.T[0] > a.T[0] ? b : a)),
-          idx = S.view === "idx";
+          risk = S.view === "risk",
+          idx = risk || S.view === "idx"; // both use one scale in %
         const first = idx ? late.T[0] : Math.min(...L.map((x) => x.T[0])),
           start = Math.max(want, first);
         if (start >= end) {
@@ -1154,13 +1371,29 @@
           return;
         }
         const lim = idx && L.length > 1 && late.T[0] > want + 7 && L.some((x) => x.T[0] < late.T[0] - 7);
+        // An index must cover the whole period; with dividends ticked, the version with dividends is better
+        const currencies = [...new Set(L.map((x) => data[x.s].currency))],
+          missing = [];
+        for (const index of indexes) {
+          const versions = S.div ? [...index.versions].reverse() : index.versions;
+          const found = versions
+            .filter((s) => data[s])
+            .map((s) => ({ s, index, ...series(s, false, eur) }))
+            .find((x) => x.T?.length && x.T[0] <= start + 10);
+          if (found) L.push(found);
+          else missing.push(index);
+        }
+        aboutIndexes(
+          L.filter((x) => x.index),
+          missing,
+        );
         for (const x of L) {
           let i = at(x.T, start);
           const t = [],
             v = [];
           if (i < 0) i = 0;
           const base = x.V[i];
-          for (; i < x.T.length; i++) {
+          for (; i < x.T.length && x.T[i] <= end; i++) {
             t.push(Math.max(x.T[i], start));
             v.push(idx ? (x.V[i] / base) * 100 : x.V[i]);
           }
@@ -1176,11 +1409,12 @@
           x.ch = v.at(-1) / v[0] - 1;
           x.yr = (t.at(-1) - t[0]) / 365.25;
         }
-        const currencies = [...new Set(L.map((x) => data[x.s].currency))];
         $("sub").textContent =
-          (idx
-            ? "Growth in % since " + nice(start) + ", when every company starts at 0"
-            : "Share price since " + nice(start)) +
+          (risk
+            ? "How far each one was below its highest value so far, since " + nice(start)
+            : idx
+              ? "Growth in % since " + nice(start) + ", when every line starts at 0"
+              : "Share price since " + nice(start)) +
           (S.div ? ", dividends reinvested" : ", without dividends") +
           (eur
             ? ", in euro"
@@ -1191,17 +1425,18 @@
           (!idx && !eur && currencies.length > 1
             ? " Each currency has its own scale, so heights can't be compared. Tick Convert to euro for that."
             : "") +
+          (risk ? " 0% means a new high." : "") +
           (lim ? ` The chart starts there because ${nameOf(late.s)} has no earlier data.` : "");
         $("tb").replaceChildren(
           ...L.map((x) => {
-            const k = el("i", { className: "k" });
-            k.style.background = colour(x.s);
             return el(
               "tr",
               {},
-              el("td", {}, k, nameOf(x.s)),
+              el("td", {}, swatch(x.s), " " + nameOf(x.s), x.index ? memberLine(x.index, false) : ""),
               ...[
-                fmt(series(x.s, false, eur).V.at(-1)) + " " + (eur ? "EUR" : data[x.s].currency),
+                x.index
+                  ? fmt(data[x.s].close.at(-1)) + " points"
+                  : fmt(series(x.s, false, eur).V.at(-1)) + " " + (eur ? "EUR" : data[x.s].currency),
                 pct(x.ch),
                 x.yr >= 1 ? pct((1 + x.ch) ** (1 / x.yr) - 1) : "–",
                 pct(x.dd),
@@ -1209,8 +1444,279 @@
             );
           }),
         );
+        if (risk) showRisk(L); // also turns the lines into falls below the high
         shown = { L, start, end, idx, eur };
         render();
+      }
+      const listed = (names) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
+      // Which of the companies are in the index, by Index_Members.py; filled in when the answer arrives
+      const memberCache = {};
+      function memberLine(index, detailed) {
+        const line = el("span", { className: detailed ? "about" : "about dim" }),
+          on = [S.main, ...S.sel],
+          key = index.name + ":" + on.join();
+        const show = (r) => {
+          const names = (list) => listed(list.map(shortName)),
+            // Only mention missing companies from this index's own market
+            out = r.out.filter((s) => index.symbols.includes(s));
+          if (!detailed) {
+            line.textContent = r.in.length ? "includes " + names(r.in) : "";
+            return;
+          }
+          const parts = [];
+          if (r.in.length) parts.push(el("strong", { textContent: "In this index: " }), names(r.in) + ". ");
+          if (out.length) parts.push(el("strong", { textContent: "Not in it: " }), names(out) + ". ");
+          const old = r.date && Date.now() - Date.parse("1 " + r.date) > 400 * DAY;
+          const source = r.problem
+            ? r.problem
+            : r.in.length || out.length
+              ? r.date
+                ? `Wikipedia, list from ${r.date}${old ? ", so it may have changed since" : ""}.`
+                : "Wikipedia."
+              : "Wikipedia's list doesn't show clearly whether the companies are in it.";
+          line.replaceChildren(...parts, el("small", { textContent: source }));
+        };
+        const companies = on.map((s) => ({ symbol: s, name: nameOf(s) }));
+        memberCache[key] ??= api(
+          "/api/index_members?" +
+            new URLSearchParams({ index: index.name, companies: JSON.stringify(companies) }),
+        );
+        memberCache[key].then(
+          (r) => {
+            if (r.problem) delete memberCache[key]; // try again next time
+            show(r);
+          },
+          () => delete memberCache[key],
+        );
+        return line;
+      }
+      // What the index is, why it was chosen and whether it includes dividends
+      function aboutIndexes(lines, missing) {
+        const dividends = ({ s, index }) => {
+          const withThem = s === index.total;
+          if (S.div)
+            return withThem
+              ? "Dividends are included, as for the companies."
+              : "Yahoo has no version with dividends, so the index looks weaker here than it really is.";
+          if (withThem)
+            return "This version includes dividends, because the one without them starts later. So it looks a little too good here.";
+          return index.name === "DAX"
+            ? "This is the version without dividends, as for the companies. The DAX in the news includes them and is much higher."
+            : "";
+        };
+        const reason = (x) =>
+          `Chosen because ${listed(x.symbols.map(shortName))} ${x.symbols.length > 1 ? "are" : "is"} traded in ${x.place}.`;
+        $("indexAbout").replaceChildren(
+          ...lines.map((x) =>
+            el(
+              "p",
+              {},
+              swatch(x.s),
+              " ",
+              el("strong", { textContent: x.index.name + ": " }),
+              [x.index.about, reason(x.index), dividends(x)].filter(Boolean).join(" "),
+              memberLine(x.index, true),
+            ),
+          ),
+          ...(lines.length && S.view === "idx"
+            ? [
+                el("p", {
+                  className: "dim",
+                  textContent:
+                    "An index shows how a whole market did. A company whose line ends above it did better than the market.",
+                }),
+              ]
+            : []),
+          ...missing.map((x) =>
+            el("p", { className: "dim", textContent: `${x.name}: Yahoo has no data for this whole period.` }),
+          ),
+        );
+      }
+      // ---- Risk: fluctuation, falls and common movement ----
+      const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+      function deviation(a) {
+        const m = mean(a);
+        return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
+      }
+      function riskOf(t, v) {
+        const daily = v.slice(1).map((x, i) => x / v[i] - 1);
+        let high = 0, // position of the highest value so far
+          fall = 0,
+          from = 0,
+          low = 0;
+        const below = v.map((x, i) => {
+          if (x >= v[high]) high = i;
+          const d = x / v[high] - 1;
+          if (d < fall) [fall, from, low] = [d, high, i];
+          return d;
+        });
+        const back = fall < 0 ? v.findIndex((x, i) => i > low && x >= v[from]) : -1;
+        return { day: daily.length > 20 ? deviation(daily) : null, fall, from, low, back, below, t, v };
+      }
+      // Weekly changes: exchanges close at different hours, so single days don't match well
+      function weekly({ t, v }) {
+        const last = new Map();
+        t.forEach((d, i) => last.set(Math.floor((d + 3) / 7), v[i]));
+        const change = new Map();
+        for (const [week, x] of last) if (last.has(week - 1)) change.set(week, x / last.get(week - 1) - 1);
+        return change;
+      }
+      function correlation(a, b) {
+        const weeks = [...a.keys()].filter((w) => b.has(w));
+        if (weeks.length < 26) return null;
+        const x = weeks.map((w) => a.get(w)),
+          y = weeks.map((w) => b.get(w)),
+          mx = mean(x),
+          my = mean(y);
+        let xy = 0,
+          xx = 0,
+          yy = 0;
+        x.forEach((q, i) => {
+          xy += (q - mx) * (y[i] - my);
+          xx += (q - mx) ** 2;
+          yy += (y[i] - my) ** 2;
+        });
+        return xx && yy ? xy / Math.sqrt(xx * yy) : null;
+      }
+      const duration = (days) =>
+        days < 60
+          ? days + " days"
+          : days < 700
+            ? Math.round(days / 30.44) + " months"
+            : fmt(days / 365.25, 1) + " years";
+      function showRisk(L) {
+        const all = L.map((x) => ({ s: x.s, ...riskOf(x.t, x.v) }));
+        const year = (r) => r.day * Math.sqrt(252),
+          cell = (big, small = "") => el("td", {}, big, el("div", { className: "dim", textContent: small }));
+        $("rTable").replaceChildren(
+          el(
+            "thead",
+            {},
+            el(
+              "tr",
+              {},
+              ...["Company", "Fluctuation per year", "Largest fall", "Recovery", "Below its high now"].map(
+                (t) => el("th", { textContent: t }),
+              ),
+            ),
+          ),
+          el(
+            "tbody",
+            {},
+            ...all.map((r) =>
+              el(
+                "tr",
+                {},
+                el("td", {}, swatch(r.s), " " + nameOf(r.s)),
+                cell(r.day == null ? "–" : fmt(year(r) * 100, 1) + "%"),
+                cell(pct(r.fall), r.fall < 0 ? `${nice(r.t[r.from])} to ${nice(r.t[r.low])}` : ""),
+                r.fall === 0
+                  ? cell("–")
+                  : r.back > 0
+                    ? cell(duration(r.t[r.back] - r.t[r.low]), "back at the old high on " + nice(r.t[r.back]))
+                    : cell("not yet", duration(r.t.at(-1) - r.t[r.low]) + " since the low"),
+                cell(pct(r.below.at(-1))),
+              ),
+            ),
+          ),
+        );
+        // Explanations, with the numbers of the first company
+        const r = all[0],
+          text = (t) => el("p", { textContent: t }),
+          title = (t) => el("h4", { textContent: t }),
+          open = $("rHow").open;
+        $("rHow").replaceChildren(
+          el("summary", { textContent: "What do these figures mean, and how are they calculated?" }),
+          title("Fluctuation per year (volatility)"),
+          text(
+            "How strongly the price goes up and down. At 25%, about two out of three years end no more than 25 percentage points above or below the average year. Higher means a bumpier ride, up as well as down.",
+          ),
+          ...(r.day == null
+            ? []
+            : [
+                el(
+                  "div",
+                  { className: "eq" },
+                  `Typical daily change × √252 trading days. ${shortName(r.s)}: ${fmt(r.day * 100)}% × ${fmt(Math.sqrt(252))} = `,
+                  el("b", { textContent: fmt(year(r) * 100, 1) + "%" }),
+                ),
+              ]),
+          title("Largest fall"),
+          text(
+            "What you would have lost by buying at the worst moment, the high, and selling at the following low.",
+          ),
+          ...(r.fall < 0
+            ? [
+                el(
+                  "div",
+                  { className: "eq" },
+                  fraction("Value at the low", "Value at the high before it"),
+                  ` − 1. ${shortName(r.s)}, with 100 at the start of the period: `,
+                  fraction(fmt(r.v[r.low], 1), fmt(r.v[r.from], 1)),
+                  " − 1 = ",
+                  el("b", { textContent: pct(r.fall) }),
+                ),
+              ]
+            : []),
+          title("Recovery"),
+          text(
+            "The time from the low until the old high was reached again. A fall of 50% needs a rise of 100% to recover, because 50 has to double to become 100 again.",
+          ),
+          title("Below its high now"),
+          text(
+            "How far the latest value is below the highest one in the period shown. 0% means it is at its high.",
+          ),
+          el("p", {
+            className: "dim",
+            textContent:
+              "All figures cover only the period shown, so a longer one often shows more risk. The past doesn't tell how risky the future will be.",
+          }),
+        );
+        $("rHow").open = open;
+        showPairs(all);
+        L.forEach((x, i) => (x.v = all[i].below.map((d) => 100 + d * 100)));
+      }
+      function showPairs(all) {
+        if (all.length < 2) {
+          $("rPairs").textContent = "Add another company or tick Show index to compare the movements.";
+          return;
+        }
+        const changes = all.map(weekly),
+          grid = all.map((_, i) => all.map((_, k) => (i === k ? null : correlation(changes[i], changes[k])))),
+          pairs = grid
+            .flatMap((row, i) => row.map((c, k) => ({ c, i, k })))
+            .filter((p) => p.k > p.i && p.c != null),
+          both = (p) => shortName(all[p.i].s) + " and " + shortName(all[p.k].s) + " (" + fmt(p.c) + ")";
+        pairs.sort((a, b) => b.c - a.c);
+        $("rPairs").textContent =
+          "1 means they always rise and fall together, 0 means they have nothing to do with each other, and below 0 they tend to move in opposite directions. Above about 0.7 they move very much alike, so holding both spreads little risk. Below about 0.3 they spread it well." +
+          (pairs.length > 1
+            ? ` Highest here: ${both(pairs[0])}. Lowest: ${both(pairs.at(-1))}.`
+            : pairs.length
+              ? ""
+              : " The period is too short for this: it needs at least half a year.") +
+          " Calculated from weekly changes (correlation).";
+        const head = (r) => el("th", {}, swatch(r.s), " " + shortName(r.s));
+        $("rMatrix").replaceChildren(
+          el("thead", {}, el("tr", {}, el("th"), ...all.map(head))),
+          el(
+            "tbody",
+            {},
+            ...all.map((r, i) =>
+              el(
+                "tr",
+                {},
+                head(r),
+                ...grid[i].map((c) => {
+                  const box = el("td", { textContent: c == null ? "–" : fmt(c).replace("-0.00", "0.00") });
+                  if (c > 0)
+                    box.style.background = `color-mix(in srgb, var(--acc) ${Math.round(c * 45)}%, var(--page))`;
+                  return box;
+                }),
+              ),
+            ),
+          ),
+        );
       }
       const NS = "http://www.w3.org/2000/svg",
         sv = (t, a, x) => {
@@ -1231,7 +1737,7 @@
             if (y > hi) hi = y;
           }
         const growth = unit === "%",
-          log = S.log && lo > 0,
+          log = S.log && S.view !== "risk" && lo > 0,
           f = log ? Math.log : (x) => x;
         if (lo === hi) {
           lo *= 0.95;
@@ -1404,6 +1910,7 @@
               fill: "none",
               stroke: colour(x.s),
               "stroke-width": x.s === S.main ? 2.6 : 1.6,
+              ...(x.index ? { "stroke-dasharray": x.index.dash } : {}),
               "stroke-linejoin": "round",
             }),
           );
@@ -1477,6 +1984,21 @@
         render();
       }
       $("whyClose").onclick = closePeriod;
+      const swatch = (s) => {
+        const k = el("i", { className: "k" });
+        k.style.background = colour(s);
+        if (s in indexOf) {
+          const [dash, gap] = indexOf[s].dash.split(" ");
+          k.style.cssText = `width:20px;height:3px;border-radius:0;background:repeating-linear-gradient(90deg,var(--dim) 0 ${dash}px,transparent 0 ${+dash + +gap}px)`;
+        }
+        return k;
+      };
+      // Mark a part of the side bar with the colour of the company's curve
+      const inColour = (s, box) => {
+        box.classList.add("ofCompany");
+        box.style.setProperty("--curve", colour(s));
+        return box;
+      };
       const isoDay = (d) => new Date(d * DAY).toISOString().slice(0, 10);
       const niceDate = (text) => nice(Date.parse(text) / DAY);
       const link = (x) => {
@@ -1518,31 +2040,36 @@
         $("whyButtons").hidden = false;
         $("whyGo").textContent = "Explain with news";
         $("whyFacts").replaceChildren(
-          ...period.map((c) =>
-            el(
+          ...period.map((c) => {
+            const line = el(
               "p",
               {},
               el("strong", { textContent: nameOf(c.symbol) + ": " + pct(c.change) }),
               c.market_change == null ? "" : ` (${c.market}: ${pct(c.market_change)})`,
-            ),
-          ),
+            );
+            line.style.setProperty("--curve", colour(c.symbol));
+            return line;
+          }),
         );
         $("whyDays").replaceChildren(
           el("p", { className: "dim", textContent: "Biggest daily moves:" }),
           ...period.flatMap((c) =>
             c.days.map((d) => {
               d.box = el("div");
-              return el(
-                "section",
-                {},
-                el("strong", { textContent: niceDate(d.date) + ": " + pct(d.change) }),
-                el("div", {
-                  className: "dim",
-                  textContent:
-                    nameOf(c.symbol) +
-                    (d.market_change == null ? "" : `. ${c.market} that day: ${pct(d.market_change)}`),
-                }),
-                d.box,
+              return inColour(
+                c.symbol,
+                el(
+                  "section",
+                  {},
+                  el("strong", { textContent: niceDate(d.date) + ": " + pct(d.change) }),
+                  el("div", {
+                    className: "dim",
+                    textContent:
+                      nameOf(c.symbol) +
+                      (d.market_change == null ? "" : `. ${c.market} that day: ${pct(d.market_change)}`),
+                  }),
+                  d.box,
+                ),
               );
             }),
           ),
@@ -1690,13 +2217,90 @@
             {},
             row(
               "Profit per share",
-              `${fmt(d.first_eps)} to ${fmt(d.last_eps)} ${d.currency}, years ${year(d.first_year)} and ${year(d.last_year)}`,
+              `${fmt(d.first_eps)} to ${fmt(d.last_eps)} ${d.currency}, financial years ${year(d.first_year)} and ${year(d.last_year)}`,
               d.profit_change,
             ),
             row("Valuation (P/E)", `${d.first_pe.toFixed(1)} to ${d.last_pe.toFixed(1)}`, d.valuation_change),
             row("Together: share price", "Both changes multiplied, in " + d.currency, d.price_change, true),
           ),
         );
+      }
+      // The equations behind the table, with the numbers of this company
+      const openSums = new Set(); // companies whose equations are open
+      function driverSums(symbol, d) {
+        const text = (t) => el("p", { textContent: t }),
+          title = (t) => el("h4", { textContent: t }),
+          line = (...parts) => el("div", { className: "eq" }, ...parts),
+          exact = (x) => amount(x, 3),
+          days = [niceDate(d.first_day), niceDate(d.last_day)],
+          ends = [niceDate(d.first_year), niceDate(d.last_year)],
+          change = (from, to, result) =>
+            line("Change: ", fraction(fmt(to), fmt(from)), " − 1 = ", el("b", { textContent: pct(result) }));
+        const box = el(
+          "details",
+          { open: openSums.has(symbol) },
+          el("summary", { textContent: "Where do these numbers come from?" }),
+          title("Why these years?"),
+          text(
+            "A full year's profit only exists once the financial year is over. So each end of your period uses the last year that was finished by then:",
+          ),
+          el(
+            "ul",
+            {},
+            el("li", { textContent: `Start, ${days[0]}: the year to ${ends[0]}` }),
+            el("li", {
+              textContent: `End, ${days[1]}: the year to ${ends[1]}. The next year was still running.`,
+            }),
+          ),
+          title("Profit per share"),
+          line(fraction("Profit of the year", "Number of shares")),
+          line(
+            "Start: ",
+            fraction(exact(d.first_profit), exact(d.first_shares)),
+            " = ",
+            el("b", { textContent: fmt(d.first_eps) + " " + d.currency }),
+          ),
+          line(
+            "End: ",
+            fraction(exact(d.last_profit), exact(d.last_shares)),
+            " = ",
+            el("b", { textContent: fmt(d.last_eps) + " " + d.currency }),
+          ),
+          change(d.first_eps, d.last_eps, d.profit_change),
+          title("Valuation (P/E)"),
+          line(fraction("Share price on that day", "Profit per share")),
+          line(
+            "Start: ",
+            fraction(fmt(d.first_price), fmt(d.first_eps)),
+            " = ",
+            el("b", { textContent: fmt(d.first_pe) }),
+          ),
+          line(
+            "End: ",
+            fraction(fmt(d.last_price), fmt(d.last_eps)),
+            " = ",
+            el("b", { textContent: fmt(d.last_pe) }),
+          ),
+          change(d.first_pe, d.last_pe, d.valuation_change),
+          title("Together: share price"),
+          line(
+            `${fmt(1 + d.profit_change, 3)} × ${fmt(1 + d.valuation_change, 3)} = ${fmt(1 + d.price_change, 3)}, so `,
+            el("b", { textContent: pct(d.price_change) }),
+          ),
+          text(
+            `This matches the share price: ${fmt(d.first_price)} to ${fmt(d.last_price)} ${d.currency}.` +
+              (d.converted
+                ? ` The price is converted into ${d.currency}, the currency of the accounts, so its change can differ from the one at the top.`
+                : ""),
+          ),
+          el("p", {
+            className: "dim",
+            textContent:
+              "Results are rounded. The P/E under Fundamentals can differ, because it uses today's price and the last twelve months where Yahoo has them.",
+          }),
+        );
+        box.ontoggle = () => (box.open ? openSums.add(symbol) : openSums.delete(symbol));
+        return box;
       }
       function showStory(x) {
         const split = x.companies.some((c) => !c.drivers.problem);
@@ -1706,12 +2310,20 @@
             {},
             el("h2", { textContent: "News and fundamentals together" }),
             ...(x.overview ? [el("p", { textContent: x.overview })] : []),
-            ...x.companies.flatMap((c) => [
-              el("h3", { textContent: c.name }),
-              driverTable(c.drivers),
-              ...(c.explanation ? [el("p", { textContent: c.explanation })] : []),
-              ...(c.open ? [el("p", {}, el("strong", { textContent: "Still open: " }), c.open)] : []),
-            ]),
+            ...x.companies.map((c) =>
+              inColour(
+                c.symbol,
+                el(
+                  "div",
+                  {},
+                  el("h3", { textContent: c.name }),
+                  driverTable(c.drivers),
+                  ...(c.drivers.problem ? [] : [driverSums(c.symbol, c.drivers)]),
+                  ...(c.explanation ? [el("p", { textContent: c.explanation })] : []),
+                  ...(c.open ? [el("p", {}, el("strong", { textContent: "Still open: " }), c.open)] : []),
+                ),
+              ),
+            ),
             ...(split
               ? [
                   el(
@@ -1724,7 +2336,7 @@
                     }),
                     el("p", {
                       textContent:
-                        "The P/E part shows how expectations, interest rates and mood changed. The profit is that of the last financial year that had ended on the first and on the last day of the period.",
+                        "The P/E part shows how expectations, interest rates and mood changed: investors pay more or less for the same profit.",
                     }),
                   ),
                 ]
@@ -1768,12 +2380,10 @@
         $("tip").replaceChildren(
           el("strong", { textContent: nice(d) }),
           ...rows.map(({ x, i }) => {
-            const k = el("i", { className: "k" });
-            k.style.background = colour(x.s);
             return el(
               "div",
               {},
-              k,
+              swatch(x.s),
               nameOf(x.s),
               el("b", {
                 textContent: idx
@@ -2122,11 +2732,6 @@
           /[\s,]+(plc|SE|AG|SA|S\.A\.|N\.V\.|NV|Inc\.?|Corp\.?|Corporation|Company|Ltd\.?|Limited|Aktiengesellschaft|Co\.|& Co\.?|KGaA|S\.p\.A\.)(?=$|[\s,])/gi,
           "",
         );
-      const swatch = (s) => {
-        const k = el("i", { className: "k" });
-        k.style.background = colour(s);
-        return k;
-      };
       const accounts = {};
       async function showFundamentals(me, on) {
         $("msg").textContent = "Loading company accounts…";
@@ -2378,7 +2983,7 @@
       };
       const openRows = new Set(); // figures whose explanation is open
       const row = (key, tr) => ((tr.dataset.row = key), tr);
-      const amount = (x) => {
+      const amount = (x, digits) => {
         if (!isNumber(x)) return "?";
         const [size, word] = [
           [1e12, " trillion"],
@@ -2386,7 +2991,7 @@
           [1e6, " million"],
         ].find(([n]) => Math.abs(x) >= n) || [1, ""];
         const y = x / size;
-        return fmt(y, Math.abs(y) < 100 ? 2 : 1) + word;
+        return fmt(y, digits ?? (Math.abs(y) < 100 ? 2 : 1)) + word;
       };
       const fraction = (top, bottom) =>
         el(

@@ -1,4 +1,4 @@
-"""Penguin's Money: pick a company, search for competitors, compare prices and accounts.
+"""InvestSmartly: pick a company, search for competitors, compare prices and accounts.
 
 Run this file to start the program. It opens the GUI in your browser.
 Needs Python 3.8 or newer and an internet connection. The competitor search and
@@ -7,14 +7,17 @@ the explanations also need Ollama; Local_AI.py explains the setup.
 Main.py                starts the program and connects the GUI to the data
 Yahoo_Finance.py       all calls to Yahoo Finance
 Fundamentals.py        calculates key figures such as the P/E ratio
+Index_Members.py       finds out which companies belong to an index
 Interpretation.py      lets the AI put the key figures into words
 Connection.py          connects the news of a period with the key figures
+Company_Descriptions.py  finds a one-line description of companies in Wikipedia
 Competitor_Search.py   finds competitors
 Period_Analysis.py     finds and explains the key dates of a selected period
+Market_Indexes.py      chooses the index the companies are compared with
 News_Search.py         finds news articles
 Local_AI.py            talks to the AI on this computer (Ollama)
 GUI.html               what you see in the browser
-Penguin.svg, .ico      the icon in the program, and for a Windows shortcut
+Brain_Curve.svg, .ico  the icon in the program, and for a Windows shortcut
 """
 import json
 import threading
@@ -23,11 +26,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
+import Company_Descriptions
 import Competitor_Search
 import Connection
 import Fundamentals
+import Index_Members
 import Interpretation
 import Local_AI
+import Market_Indexes
 import Period_Analysis
 import Yahoo_Finance
 
@@ -66,8 +72,12 @@ DATA_REQUESTS = {
     "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
     "/api/question": answer_question,
     "/api/stop": stop_ai,
+    "/api/indexes": lambda args: Market_Indexes.choose(args.get("symbols", "").split(",")),
+    "/api/index_members": lambda args: Index_Members.find_members(
+        args.get("index", ""), json.loads(args.get("companies", "[]"))),
     "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
     "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
+    "/api/descriptions": lambda args: Company_Descriptions.describe(json.loads(args.get("companies", "[]"))),
     "/api/competitors": lambda args: Competitor_Search.find_competitors(
         args.get("request", ""), args.get("company", "")),
     "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
@@ -96,8 +106,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/":
             return self.send(200, (FOLDER / "GUI.html").read_bytes(), "text/html; charset=utf-8")
-        if url.path == "/Penguin.svg":
-            return self.send(200, (FOLDER / "Penguin.svg").read_bytes(), "image/svg+xml")
+        if url.path == "/Brain_Curve.svg":
+            return self.send(200, (FOLDER / "Brain_Curve.svg").read_bytes(), "image/svg+xml")
         if url.path not in DATA_REQUESTS:
             return self.send_json(404, {"error": "Not found"})
         args = dict(parse_qsl(url.query))
@@ -144,14 +154,14 @@ def start_server():
 
 
 def main():
-    for name in ("GUI.html", "Penguin.svg"):
+    for name in ("GUI.html", "Brain_Curve.svg"):
         if not (FOLDER / name).exists():
             input(name + " is missing. Keep all files in the same folder. Press Enter to close.")
             return
 
     server = start_server()
     address = "http://%s:%d/" % (HOST, server.server_port)
-    print("Penguin's Money is running at", address)
+    print("InvestSmartly is running at", address)
     print("Keep this window open while you use it. Close it to stop.")
     threading.Timer(0.5, webbrowser.open, [address]).start()
     try:

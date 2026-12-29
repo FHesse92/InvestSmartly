@@ -80,6 +80,8 @@ def get_fundamentals(symbol, industry=""):
         years.append({
             "date": day,
             "eps": _per_share(items),
+            "profit": items.get("NetIncomeCommonStockholders"),
+            "share_count": items.get("OrdinarySharesNumber"),
             **_figures(_parts(items, market_value(day, items.get("OrdinarySharesNumber"))), financial),
             **_growth(before, items, 1),
         })
@@ -153,7 +155,8 @@ def get_price_drivers(symbol, industry, start, end):
         return result
 
     price_at, factor = _price_function(history, data["currency"]), SHARE_FACTOR.get(symbol, 1)
-    prices = [price_at(date.fromordinal(date(1970, 1, 1).toordinal() + days[i]).isoformat()) for i in (first, last)]
+    used = [date.fromordinal(date(1970, 1, 1).toordinal() + days[i]).isoformat() for i in (first, last)]
+    prices = [price_at(day) for day in used]
     if not all(prices):
         result["problem"] = "The exchange rate for this period is missing."
         return result
@@ -162,6 +165,10 @@ def get_price_drivers(symbol, industry, start, end):
     profit, valuation = abs(math.log(last_eps / first_eps)), abs(math.log(last_pe / first_pe))
     result.update({
         "first_year": before[-1]["date"], "last_year": ended[-1]["date"], "currency": data["currency"],
+        "converted": history["currency"] != data["currency"],
+        "first_day": used[0], "last_day": used[1], "first_price": prices[0], "last_price": prices[1],
+        "first_profit": before[-1]["profit"], "last_profit": ended[-1]["profit"],
+        "first_shares": before[-1]["share_count"] * factor, "last_shares": ended[-1]["share_count"] * factor,
         "price_change": prices[1] / prices[0] - 1,
         "profit_change": last_eps / first_eps - 1,
         "valuation_change": last_pe / first_pe - 1,

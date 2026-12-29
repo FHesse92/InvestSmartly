@@ -99,7 +99,8 @@ def _prepare(companies, start, end):
         covered = covered or bool(drivers["years"] or drivers["now"])
         facts.append(_facts(company, drivers))
         shown = {key: value for key, value in drivers.items() if key not in ("years", "now", "notes")}
-        result["companies"].append({"name": company["name"], "drivers": shown, "explanation": "", "open": ""})
+        result["companies"].append({
+            "symbol": company["symbol"], "name": company["name"], "drivers": shown, "explanation": "", "open": ""})
     if not covered:
         raise ConnectionProblem("Yahoo's free company accounts don't cover this period: they go back about "
                                 "four years. Select a more recent period.")
