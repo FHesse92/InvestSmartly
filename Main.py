@@ -72,7 +72,7 @@ DATA_REQUESTS = {
     "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
     "/api/question": answer_question,
     "/api/stop": stop_ai,
-    "/api/indexes": lambda args: Market_Indexes.choose(args.get("symbols", "").split(",")),
+    "/api/indexes": lambda args: Market_Indexes.choose(json.loads(args.get("companies", "[]"))),
     "/api/index_members": lambda args: Index_Members.find_members(
         args.get("index", ""), json.loads(args.get("companies", "[]"))),
     "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
@@ -81,7 +81,8 @@ DATA_REQUESTS = {
     "/api/competitors": lambda args: Competitor_Search.find_competitors(
         args.get("request", ""), args.get("company", "")),
     "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
-        args.get("symbols", "").split(","), args.get("start", ""), args.get("end", "")),
+        args.get("symbols", "").split(","), args.get("start", ""), args.get("end", ""),
+        json.loads(args.get("names", "{}"))),
     "/api/explain_day": explain_day,
     "/api/price_drivers": lambda args: Connection.calculate(
         json.loads(args.get("companies", "[]")), args.get("start", ""), args.get("end", "")),

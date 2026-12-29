@@ -1,6 +1,6 @@
 """Explains what happened to share prices in a period chosen in the chart.
 
-find_key_dates(symbols, start, end)            the biggest daily moves, calculated
+find_key_dates(symbols, start, end, names)          the biggest daily moves, calculated
 explain_day(symbol, name, date, move, market)  likely reasons, from news and the AI
 """
 from datetime import date, timedelta
@@ -44,7 +44,7 @@ class PeriodError(Exception):
     """A problem with the chosen period, in words that can be shown to the user."""
 
 
-def find_key_dates(symbols, start, end):
+def find_key_dates(symbols, start, end, names=None):
     """Calculate each company's change and its biggest daily moves. Uses no AI."""
     first, last = _day(start), _day(end)
     if last <= first:
@@ -52,7 +52,8 @@ def find_key_dates(symbols, start, end):
     symbols = [s for s in symbols if s][:MAX_COMPANIES]
     how_many = DAYS_IF_ONE_COMPANY if len(symbols) == 1 else DAYS_IF_SEVERAL
 
-    indexes = {symbol: index for index in Market_Indexes.choose(symbols) for symbol in index["symbols"]}
+    chosen_for = [{"symbol": s, "name": (names or {}).get(s, s)} for s in symbols]
+    indexes = {symbol: index for index in Market_Indexes.choose(chosen_for) for symbol in index["symbols"]}
     companies = []
     for symbol in symbols:
         moves, change = _moves(symbol, first, last)

@@ -1,5 +1,6 @@
 """Finds out which companies belong to a stock market index, from the member lists in Wikipedia.
 
+find_largest(company)            returns the largest index that contains the company
 find_members(index, companies)   returns {"in": [symbols], "out": [symbols], "date": ..., "problem": ...}
 
 companies = [{"symbol": ..., "name": ...}, ...]
@@ -9,6 +10,7 @@ can't be checked with certainty appears neither in "in" nor in "out".
 """
 import json
 import re
+import time
 import unicodedata
 from datetime import date
 from urllib.parse import urlencode
@@ -17,7 +19,8 @@ from urllib.request import Request, urlopen
 import News_Search
 
 WIKIPEDIA_URL = "https://en.wikipedia.org/w/api.php"
-TIMEOUT_SECONDS = 15
+TIMEOUT_SECONDS = 8
+REST_SECONDS = 60  # after a failure, so that the chart doesn't wait again and again
 
 # Name of the index: Wikipedia page, number of members
 PAGES = {
@@ -32,10 +35,20 @@ PAGES = {
 WITHOUT_SYMBOLS = {"ATX"}  # this list has names only, so a missing company may just be spelled differently
 ALL_COMPANIES = {"KOSPI", "TAIEX"}  # contain practically every company of their exchange
 
+# Endings of the symbols on the exchanges each index belongs to. No ending means the USA.
+GERMAN = "DE F MU BE DU HM HA SG".split()
+HOME_ENDINGS = {
+    "S&P 500": [""], "DAX": GERMAN, "FTSE 100": ["L"], "CAC 40": ["PA"], "AEX": ["AS"], "BEL 20": ["BR"],
+    "FTSE MIB": ["MI"], "IBEX 35": ["MC"], "SMI": ["SW"], "ATX": ["VI"], "OMX Stockholm 30": ["ST"],
+    "OMX Copenhagen 25": ["CO"], "Nikkei 225": ["T"], "Hang Seng": ["HK"], "S&P/TSX Composite": ["TO", "V"],
+    "S&P/ASX 200": ["AX"], "Nifty 50": ["NS", "BO"], "TAIEX": ["TW"], "KOSPI": ["KS"],
+}
+HOME = {ending: index for index, endings in HOME_ENDINGS.items() for ending in endings}
+
 # The same symbol can mean different companies in different countries, so the exchange counts too.
 # Euronext runs several exchanges; codes such as XPAR for Paris stand in the links of the list.
 EXCHANGES = {
-    "DE": "frankfurt|xetra|deutsche b", "L": "london", "PA": "xpar", "AS": "xams", "BR": "xbru",
+    **dict.fromkeys(GERMAN, "frankfurt|xetra|deutsche b"), "L": "london", "PA": "xpar", "AS": "xams", "BR": "xbru",
     "MI": "italiana|milan", "MC": "madrid|bolsa", "SW": "swiss|six", "VI": "vienna|wiener", "ST": "stockholm",
     "CO": "copenhagen", "HE": "helsinki", "OL": "xosl", "IR": "xmsm|xdub", "LS": "xlis", "WA": "warsaw",
 }
@@ -46,13 +59,33 @@ NOT_CURRENT = re.compile(r"former|past|previous|histor|change|by country|annual"
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 
 _cache = {}  # (index, today) -> (rows, date of the list)
+_failed = {}  # index -> time of the last failed attempt
+
+
+def find_largest(company):
+    """Return (index, is_member, sure): the largest known index that contains the company.
+
+    Without one, the index of its stock exchange. "sure" is False if a list couldn't be read.
+    """
+    ending = _ending(company)
+    home = HOME.get(ending)
+    if ending in EXCHANGES:  # Europe: the 600 before the country's own index
+        order = ["STOXX Europe 600", home, "S&P 500", "Nikkei 225"]
+    else:
+        order = [home, "STOXX Europe 600", "S&P 500", "Nikkei 225"]
+    sure = True
+    for index in dict.fromkeys(filter(None, order)):
+        result = find_members(index, [company])
+        if result["in"]:
+            return index, True, True
+        sure = sure and not result["problem"]
+    return home or ("STOXX Europe 600" if ending in EXCHANGES else ""), False, sure
 
 
 def find_members(index, companies):
     result = {"in": [], "out": [], "date": "", "problem": ""}
     if index in ALL_COMPANIES:
-        endings = (".KS", ".TW")
-        result["in"] = [c["symbol"] for c in companies if c["symbol"].endswith(endings)]
+        result["in"] = [c["symbol"] for c in companies if _ending(c) in HOME_ENDINGS[index]]
         return result
     if index not in PAGES:
         return result
@@ -66,7 +99,10 @@ def find_members(index, companies):
     if not complete:
         result["problem"] = "The member list in Wikipedia couldn't be read completely."
     for company in companies:
-        answers = [_is_company(row, company, index) for row in rows]
+        name = _plain_name(company["symbol"], company["name"])
+        answers = [_is_company(row, company, name, index) for row in rows]
+        if True in answers and _is_elsewhere(company, index):
+            answers = []
         if True in answers:
             result["in"].append(company["symbol"])
         elif complete and index not in WITHOUT_SYMBOLS and None not in answers:
@@ -74,28 +110,59 @@ def find_members(index, companies):
     return result
 
 
-def _is_company(row, company, index):
+def _ending(company):
+    return company["symbol"].rpartition(".")[2] if "." in company["symbol"] else ""
+
+
+def _is_company(row, company, name, index):
     """True, False, or None if the symbol fits but it could be another company."""
-    base, _, ending = company["symbol"].partition(".")
-    same_name = _plain_name(company["symbol"], company["name"]) in row["names"]
-    if _key(base) not in row["symbols"]:
+    same_name = len(name) > 2 and name in row["names"]
+    if same_name or not _has_symbol(row, company):
         return same_name
+    ending = _ending(company)
     if index != "STOXX Europe 600":
-        return True
+        return ending in HOME_ENDINGS[index]  # DTE is Deutsche Telekom in Germany, DTE Energy in the USA
     exchange = EXCHANGES.get(ending)
-    return True if same_name or (exchange and re.search(exchange, row["text"], re.I)) else None
+    if not exchange:
+        return False
+    return True if re.search(exchange, row["text"], re.I) else None
+
+
+def _has_symbol(row, company):
+    return _key(company["symbol"].partition(".")[0]) in row["symbols"]
+
+
+def _is_elsewhere(company, index):
+    """Two companies can share a name, such as Merck in Germany and Merck in the USA.
+    So a company that is in the main index of its own region isn't looked for in another region."""
+    ending = _ending(company)
+    main = "STOXX Europe 600" if ending in EXCHANGES else HOME.get(ending)
+    if main not in PAGES or main == index or HOME.get(ending) == index:
+        return False
+    try:
+        rows, _ = _member_list(main)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    exchange = EXCHANGES.get(ending, "")
+    return any(_has_symbol(row, company) and re.search(exchange, row["text"], re.I) for row in rows)
 
 
 def _member_list(index):
     """Return the members as rows, and the date of the list."""
     key = (index, date.today())
     if key not in _cache:
+        if time.time() < _failed.get(index, 0) + REST_SECONDS:
+            raise OSError("The list couldn't be reached a moment ago.")
         address = WIKIPEDIA_URL + "?" + urlencode({
             "action": "parse", "format": "json", "formatversion": 2, "redirects": 1, "prop": "wikitext",
             "page": PAGES[index][0]})
         request = Request(address, headers={"User-Agent": News_Search.PROGRAM_NAME})
-        with urlopen(request, timeout=TIMEOUT_SECONDS) as reply:
-            text = json.loads(reply.read())["parse"]["wikitext"]
+        try:
+            with urlopen(request, timeout=TIMEOUT_SECONDS) as reply:
+                text = json.loads(reply.read())["parse"]["wikitext"]
+        except OSError:
+            _failed[index] = time.time()
+            raise
         _cache[key] = _read_list(text)
     return _cache[key]
 

@@ -51,6 +51,9 @@
       }
       /* Fundamentals view */
       body.fund .prices,
+      body.fund #fxBox,
+      body.scen .prices,
+      body:not(.scen) #scen,
       body.risk .growth,
       body.risk #logBox,
       body:not(.risk) #risk,
@@ -61,6 +64,101 @@
       #fund h2 {
         font-size: 19px;
         margin: 28px 0 10px;
+      }
+      #scen h2 {
+        font-size: 17px;
+        margin: 26px 0 6px;
+      }
+      #scen h4 {
+        margin: 14px 0 2px;
+        font-size: 14px;
+      }
+      #scen p,
+      #sExpect {
+        max-width: 80ch;
+        margin: 6px 0;
+      }
+      #scen input,
+      #scen select {
+        font: inherit;
+        color: var(--ink);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 8px;
+      }
+      #sPickBox[hidden] {
+        display: none;
+      }
+      #sGuide {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 10px 16px;
+        margin: 4px 0 14px;
+      }
+      #scen li {
+        margin: 4px 0;
+      }
+      /* The three calculations, each on its own shade of green */
+      #scen .green1,
+      #scen .green2,
+      #scen .green3 {
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 16px 0;
+      }
+      #scen .green1 {
+        background: light-dark(#dcf3e2, #17291e);
+      }
+      #scen .green2 {
+        background: light-dark(#c3e6cd, #1e3a29);
+      }
+      #scen .green3 {
+        background: light-dark(#a9d8b7, #274b35);
+      }
+      #scen section h2 {
+        margin-top: 0;
+      }
+      #scen section,
+      #sHow {
+        --line: light-dark(#8fbd9d, #4d6f59); /* table lines must show on the darker greens */
+        --dim: light-dark(#37483d, #b4c8bb);
+      }
+      #scen .ask {
+        background: var(--bg);
+        border-radius: 6px;
+        padding: 4px 16px 12px;
+        margin: 12px 0;
+      }
+      #sHow .big {
+        font-size: 17px;
+        font-weight: 700;
+      }
+      #scen .ask .eq {
+        margin: 6px 0;
+      }
+      #sAsk td,
+      #sAsk th {
+        text-align: left;
+        white-space: normal;
+      }
+      #sAsk,
+      #sNeed,
+      #sForm {
+        max-width: 760px;
+      }
+      #sForm input,
+      #sWant {
+        width: 90px;
+        text-align: right;
+      }
+      #scen #sForm input:invalid,
+      #scen #sWant:invalid {
+        border-color: #c62828;
+      }
+      #scen .fChart {
+        position: relative;
+        margin: 10px 0;
       }
       #risk h2 {
         font-size: 17px;
@@ -568,7 +666,8 @@
         fill: var(--dim);
         font-size: 13px;
       }
-      #tip {
+      #tip,
+      #sTip {
         position: absolute;
         top: 8px;
         pointer-events: none;
@@ -580,12 +679,14 @@
         box-shadow: 0 3px 12px #0003;
         white-space: nowrap;
       }
-      #tip div {
+      #tip div,
+      #sTip div {
         display: flex;
         gap: 8px;
         align-items: center;
       }
-      #tip b {
+      #tip b,
+      #sTip b {
         margin-left: auto;
         padding-left: 14px;
       }
@@ -669,12 +770,13 @@
       <div class="row" id="bar">
         <div class="seg" id="view">
           <button data-v="idx">Compare growth</button><button data-v="price">Share price</button
-          ><button data-v="risk">Risk</button><button data-v="fund">Fundamentals</button>
+          ><button data-v="risk">Risk</button><button data-v="fund">Fundamentals</button
+          ><button data-v="scen">Scenarios</button>
         </div>
         <div class="seg prices" id="rng"></div>
         <label class="row prices">From <input type="date" id="from" min="1970-01-01" /></label>
         <label class="row prices"><input type="checkbox" id="div" /> Include dividends</label>
-        <label class="row prices"><input type="checkbox" id="fx" /> Convert to euro</label>
+        <label class="row" id="fxBox"><input type="checkbox" id="fx" /> Convert to euro</label>
         <label class="row prices" id="logBox"><input type="checkbox" id="log" /> Log scale</label>
         <label class="row prices" id="indexBox"><input type="checkbox" id="index" /> Show index</label>
         <button id="reset" title="Clears all companies and settings">Reset</button>
@@ -742,6 +844,72 @@
           <svg id="fMap" role="img" aria-label="Price compared with profitability"></svg>
         </div>
         <div id="fMapNote" class="dim"></div>
+      </div>
+      <div id="scen">
+        <details id="sGuide">
+          <summary>How to use this view</summary>
+          <p>
+            Nobody can know the future price. But you can ask: <b>what would the share be worth if…?</b> A
+            share price has two parts:
+          </p>
+          <p class="eq"><b>Share price = profit per share × P/E</b></p>
+          <ul>
+            <li><b>Profit per share</b> is what the company earns for each share.</li>
+            <li>
+              <b>The P/E</b> is how much investors pay for each euro or dollar of profit. It rises when they
+              are confident and falls when they are worried.
+            </li>
+          </ul>
+          <p>
+            Under "Your assumptions", you enter how both could develop: badly, normally and well. The program
+            calculates the price for each case and draws it as a line. The table further down turns the
+            question around: you enter a target, and it shows how much profit that would need.
+          </p>
+          <p>
+            <b>Example:</b> the profit per share is 10 and the P/E is 20, so the price is 200. If profit rises
+            to 11 and the P/E stays at 20, the price is 220. If the P/E falls to 15 at the same time, it is
+            only 165, although the company earns more.
+          </p>
+        </details>
+        <div class="row">
+          <label id="sPickBox" class="row"
+            >Company
+            <select id="sPick"></select
+          ></label>
+          <label class="row"
+            >Look ahead
+            <select id="sYears">
+              <option value="1">1 year</option>
+              <option value="3">3 years</option>
+              <option value="5">5 years</option>
+              <option value="10">10 years</option>
+            </select></label
+          >
+          <button id="sBack">Back to the suggestions</button>
+        </div>
+        <div class="fChart">
+          <svg id="sChart" role="img" aria-label="Share price so far and possible future prices"></svg>
+          <div id="sTip" hidden></div>
+        </div>
+        <p id="sBand" class="dim"></p>
+        <div id="sProfit">
+          <section class="green1">
+            <h2>Your assumptions</h2>
+            <p id="sPast" class="dim"></p>
+            <div class="scroll"><table id="sForm"></table></div>
+            <p id="sNote" class="dim"></p>
+          </section>
+          <section class="green2">
+            <h2>What would it take to reach your target?</h2>
+            <label class="row"
+              >I want the price to rise by <input type="number" id="sWant" min="-20" max="50" step="0.5" /> %
+              a year</label
+            >
+            <div id="sExpect" role="status"></div>
+          </section>
+        </div>
+        <p id="sLoss"></p>
+        <details id="sHow" class="green3"></details>
       </div>
       <p class="dim">
         Data: Yahoo Finance, for personal use. Company descriptions: Wikipedia (CC BY-SA). Prices can be
@@ -812,6 +980,10 @@
         fx: false, // false = company currency, true = euro
         log: false,
         index: true, // show the market index
+        scen: {}, // changed assumptions: symbol -> { growth: [3 values], pe: [3 values] }
+        ahead: 5, // years to look ahead in the scenarios
+        want: 7, // wished price rise in % a year
+        guide: true, // whether the guide in the scenarios is open
         saved: 2, // version of these saved settings
       };
       const DEFAULTS = structuredClone(S);
@@ -822,7 +994,7 @@
         const old = JSON.parse(localStorage.stockcompare2 || "{}");
         S = { ...S, saved: old.main ? 0 : 2, ...old };
         // Settings saved by older versions: euro was the default and had its own view
-        if (!(S.view in { idx: 1, price: 1, risk: 1, fund: 1 }) || !S.saved) {
+        if (!(S.view in { idx: 1, price: 1, risk: 1, fund: 1, scen: 1 }) || !S.saved) {
           S.fx = false;
           if (S.view !== "idx") S.view = "price";
         }
@@ -926,11 +1098,16 @@
         if (!S.index) return [];
         const key = companies();
         try {
-          indexCache[key] ??= await api("/api/indexes?" + new URLSearchParams({ symbols: key }));
+          const ask = [S.main, ...S.sel].map((s) => ({ symbol: s, name: nameOf(s) }));
+          indexCache[key] ??= await api(
+            "/api/indexes?" + new URLSearchParams({ companies: JSON.stringify(ask) }),
+          );
         } catch {
           return []; // only an extra: the companies are shown without it
         }
-        const list = indexCache[key].map((x, i) => ({
+        const chosen = indexCache[key];
+        if (chosen.some((x) => !x.sure)) delete indexCache[key]; // ask again next time
+        const list = chosen.map((x, i) => ({
           ...x,
           dash: ["7 4", "2 3", "14 5", "4 8"][i % 4],
           versions: [x.price, x.total].filter(Boolean),
@@ -960,6 +1137,10 @@
         if (S.view === "fund") {
           closePeriod();
           return showFundamentals(me, on);
+        }
+        if (S.view === "scen") {
+          closePeriod();
+          return showScenarios(me, on);
         }
         $("msg").textContent = "Loading prices…";
         const [indexes] = await Promise.all([
@@ -999,6 +1180,7 @@
         $("log").checked = S.log;
         $("fx").checked = S.fx;
         $("index").checked = S.index;
+        document.body.classList.toggle("scen", S.view === "scen" && !!S.main);
         document.body.classList.toggle("risk", S.view === "risk" && !!S.main);
         document.body.classList.toggle("noIndex", S.view === "price"); // points and prices don't share a scale
         $("want").placeholder = "Find competitor companies to " + (S.main ? nameOf(S.main) : "Trane");
@@ -1033,7 +1215,7 @@
       }
       // ---- Choosing companies ----
       function autoView() {
-        if (!S.manual && !["fund", "risk"].includes(S.view)) S.view = "idx";
+        if (!S.manual && !["fund", "risk", "scen"].includes(S.view)) S.view = "idx";
       }
       function toggle(s, on) {
         S.sel = S.sel.filter((x) => x !== s);
@@ -1504,8 +1686,22 @@
             ? "This is the version without dividends, as for the companies. The DAX in the news includes them and is much higher."
             : "";
         };
-        const reason = (x) =>
-          `Chosen because ${listed(x.symbols.map(shortName))} ${x.symbols.length > 1 ? "are" : "is"} traded in ${x.place}.`;
+        const reason = (x) => {
+          const others = x.symbols.filter((s) => !x.members.includes(s)),
+            names = (list) => listed(list.map(shortName));
+          return [
+            x.members.length
+              ? "Chosen as the largest index this program knows with the companies below."
+              : "",
+            !others.length
+              ? ""
+              : x.sure
+                ? `${names(others)} ${others.length > 1 ? "weren't" : "wasn't"} found in any larger index, so the nearest one is shown.`
+                : `For ${names(others)}, it was chosen by stock exchange, because the member lists couldn't be read.`,
+          ]
+            .filter(Boolean)
+            .join(" ");
+        };
         $("indexAbout").replaceChildren(
           ...lines.map((x) =>
             el(
@@ -2026,6 +2222,7 @@
         try {
           const ask = new URLSearchParams({
             symbols: companies(),
+            names: JSON.stringify(Object.fromEntries([S.main, ...S.sel].map((s) => [s, nameOf(s)]))),
             start: isoDay(pick.a),
             end: isoDay(pick.z),
           });
@@ -2733,9 +2930,8 @@
           "",
         );
       const accounts = {};
-      async function showFundamentals(me, on) {
-        $("msg").textContent = "Loading company accounts…";
-        $("sub").textContent = "";
+      // Load the accounts that are still missing. Returns the problems as text.
+      async function loadAccounts(on) {
         const bad = [];
         await Promise.all(
           on.map(async (s) => {
@@ -2747,6 +2943,12 @@
             }
           }),
         );
+        return bad;
+      }
+      async function showFundamentals(me, on) {
+        $("msg").textContent = "Loading company accounts…";
+        $("sub").textContent = "";
+        const bad = await loadAccounts(on);
         if (me !== run) return;
         $("msg").textContent = "";
         $("err").textContent = bad.join(" · ");
@@ -3337,6 +3539,638 @@
         drawMap(lastFund);
       });
       fro.observe($("fTrend"));
+      // ---- Scenarios: price = profit per share x P/E, with the user's own assumptions ----
+      const CASES = ["Pessimistic", "Middle", "Optimistic"];
+      const GROWTH = [0, 5, 10]; // suggested profit growth in % a year, the same for every company
+      let scene = null; // the company shown in the Scenarios view, with everything known about it
+      async function showScenarios(me, on) {
+        $("msg").textContent = "Loading prices and accounts…";
+        $("sub").textContent = "";
+        $("err").textContent = "";
+        const [bad] = await Promise.all([loadAccounts(on), ...on.map((s) => load(s))]);
+        const have = on.filter((s) => data[s]);
+        if (S.fx)
+          await Promise.all(
+            [...new Set(have.map((s) => data[s].currency))].filter((c) => c !== "EUR").map(loadRate),
+          );
+        if (me !== run) return;
+        $("msg").textContent = "";
+        $("err").textContent = [
+          ...bad,
+          ...on.filter((s) => !data[s]).map((s) => nameOf(s) + ": " + (errs[s] || "no data")),
+        ].join(" · ");
+        $("scen").hidden = !have.length;
+        if (!have.length) return;
+        const pick = have.includes($("sPick").value) ? $("sPick").value : have[0];
+        $("sPick").replaceChildren(
+          ...have.map((s) => el("option", { value: s, textContent: shortName(s), selected: s === pick })),
+        );
+        $("sPickBox").hidden = have.length < 2;
+        openScene(pick);
+      }
+      function openScene(s) {
+        const eur = S.fx && !!series(s, false, true),
+          { T, V } = series(s, false, eur),
+          from = Math.max(0, at(T, T.at(-1) - 5 * 365)),
+          logs = V.slice(from + 1).map((v, i) => Math.log(v / V[from + i])),
+          a = accounts[s],
+          pe = a && isNumber(a.now.pe) && a.now.pe > 0 ? a.now.pe : null,
+          price = V.at(-1);
+        scene = {
+          s,
+          T,
+          V,
+          price,
+          pe,
+          currency: eur ? "EUR" : data[s].currency,
+          eps: pe && price / pe, // in the currency of the price
+          // Trading days per year from the data itself, so it also fits other calendars
+          swing:
+            logs.length > 60
+              ? deviation(logs) * Math.sqrt((logs.length / (T.at(-1) - T[from])) * 365.25)
+              : null,
+          since: T[from],
+        };
+        if (pe) scene.suggested = { growth: GROWTH, ...peRange(a, pe) };
+        $("sub").textContent =
+          `${nameOf(s)}: what the share could be worth if your assumptions come true. Not a forecast, and no investment advice.`;
+        $("sYears").value = S.ahead;
+        $("sGuide").open = S.guide;
+        $("sWant").value = S.want;
+        $("sProfit").hidden = !pe;
+        $("sBack").hidden = !pe;
+        $("sLoss").textContent = pe
+          ? ""
+          : "There is no useful P/E for this share, so only the range from past fluctuation is shown. " +
+            (a?.notes.find((x) => x.includes("certificates")) ||
+              "The company made a loss, or Yahoo has no accounts for it.");
+        if (pe) buildForm(a);
+        updateScene();
+      }
+      // Suggested P/E: today's in the middle, beside it the lowest and highest of the past years,
+      // but at least 20% and at most 50% away from today's
+      function peRange(a, now) {
+        const past = a.years.filter((y) => isNumber(y.pe) && y.pe > 0),
+          list = past.map((y) => y.pe),
+          low = Math.min(now * 0.8, Math.max(now * 0.5, Math.min(...list))),
+          high = Math.max(now * 1.2, Math.min(now * 1.5, Math.max(...list, 0)));
+        return { pe: [low, now, high].map((x) => +x.toFixed(1)), basis: past[0]?.date.slice(0, 4) || "" };
+      }
+      function buildForm(a) {
+        const { s, suggested } = scene,
+          used = S.scen[s] || suggested,
+          field = (kind, i, min, max, step, label) =>
+            el(
+              "td",
+              {},
+              Object.assign(
+                el("input", {
+                  type: "number",
+                  min,
+                  max,
+                  step,
+                  value: used[kind][i],
+                  required: true,
+                  ariaLabel: `${CASES[i]}: ${label}`,
+                }),
+                { oninput: readForm, name: kind + i },
+              ),
+            );
+        const past = a.now.eps_growth;
+        $("sPast").textContent =
+          (isNumber(past)
+            ? `For comparison: profit per share changed by ${pct(past)} a year from ${a.parts.first_year} to ${a.parts.last_year}. `
+            : "") + `Today's P/E is ${fmt(scene.pe, 1)}.`;
+        $("sNote").textContent =
+          "The suggested growth of 0, 5 and 10% is only a starting point, the same for every company. " +
+          "The suggested P/E in the middle is today's. " +
+          (suggested.basis
+            ? `Beside it are the lowest and highest since ${suggested.basis}, kept between 20% and 50% away from today's. `
+            : "Beside it are values 20% lower and higher. ") +
+          "Dividends come on top" +
+          (isNumber(a.now.dividend_yield)
+            ? `, currently about ${fmt(a.now.dividend_yield * 100, 1)}% of the price a year.`
+            : ".");
+        const out = (id, strong) =>
+          CASES.map((_, i) => el("td", {}, el(strong ? "strong" : "span", { id: id + i })));
+        $("sForm").replaceChildren(
+          el("thead", {}, el("tr", {}, el("th"), ...CASES.map((t) => el("th", { textContent: t })))),
+          el(
+            "tbody",
+            {},
+            el(
+              "tr",
+              {},
+              el("td", { textContent: "Profit growth per share, % a year" }),
+              ...CASES.map((_, i) => field("growth", i, -50, 60, 0.5, "profit growth in percent a year")),
+            ),
+            el(
+              "tr",
+              {},
+              el(
+                "td",
+                {},
+                "P/E at the end",
+                el("div", {
+                  className: "dim",
+                  textContent: `What investors then pay for 1 ${scene.currency} of profit. Today: ${fmt(scene.pe, 1)}`,
+                }),
+              ),
+              ...CASES.map((_, i) => field("pe", i, 1, 200, 0.1, "P/E at the end")),
+            ),
+            el("tr", {}, el("td", { id: "sWhen" }), ...out("sPrice", true)),
+            el("tr", {}, el("td", { textContent: "Change from today" }), ...out("sTotal")),
+            el("tr", {}, el("td", { textContent: "Per year" }), ...out("sYear")),
+          ),
+        );
+      }
+      function readForm() {
+        const inputs = [...$("sForm").querySelectorAll("input")];
+        if (inputs.every((x) => x.validity.valid || x.validity.stepMismatch)) {
+          const values = inputs.map((x) => x.valueAsNumber);
+          S.scen[scene.s] = { growth: values.slice(0, 3), pe: values.slice(3) };
+          save();
+        }
+        updateScene();
+      }
+      const useful = (id) =>
+        ($(id).validity.valid || $(id).validity.stepMismatch) &&
+        isNumber($(id).valueAsNumber) &&
+        !isNaN($(id).valueAsNumber);
+      // Work out everything from the fields, without rebuilding them (the user may be typing)
+      function updateScene() {
+        const { s, price, pe, eps, swing, currency, T } = scene,
+          n = S.ahead,
+          money = (x) => fmt(x) + " " + currency,
+          end = new Date(T.at(-1) * DAY);
+        end.setUTCFullYear(end.getUTCFullYear() + n);
+        scene.end = end / DAY;
+        scene.cases = [];
+        if (pe) {
+          const field = (name) => $("sForm").querySelector(`[name="${name}"]`);
+          $("sWhen").textContent = `Price in ${n} year${n > 1 ? "s" : ""}`;
+          CASES.forEach((name, i) => {
+            const [g, p] = [field("growth" + i), field("pe" + i)],
+              ok = [g, p].every(
+                (x) => (x.validity.valid || x.validity.stepMismatch) && !isNaN(x.valueAsNumber),
+              ),
+              growth = g.valueAsNumber / 100,
+              target = eps * (1 + growth) ** n * p.valueAsNumber;
+            $("sPrice" + i).textContent = ok ? money(target) : "–";
+            $("sTotal" + i).textContent = ok ? pct(target / price - 1) : "check the entry";
+            $("sYear" + i).textContent = ok ? pct((target / price) ** (1 / n) - 1) : "–";
+            if (ok) scene.cases.push({ name, growth, pe: p.valueAsNumber, target });
+          });
+          expectation();
+        }
+        const low = swing && price * Math.exp(-swing * Math.sqrt(n)),
+          high = swing && price * Math.exp(swing * Math.sqrt(n));
+        $("sBand").textContent = swing
+          ? `Shaded: the range from past fluctuation (${fmt(swing * 100, 1)}% a year since ${nice(scene.since)}). In ${n} year${n > 1 ? "s" : ""} it reaches from ${money(low)} to ${money(high)}. In about one of three cases, the price would end outside it. It assumes neither a rise nor a fall.`
+          : "There are too few prices for a range from past fluctuation.";
+        explainScene();
+        drawScene();
+      }
+      // Turned around: which profit does a wished price need, for each P/E at the end?
+      function expectation() {
+        const { s, price, pe, eps, currency, cases } = scene,
+          n = S.ahead;
+        scene.need = null;
+        if (!cases.length || !useful("sWant")) {
+          $("sExpect").textContent = "Check the entries first.";
+          return;
+        }
+        const want = $("sWant").valueAsNumber / 100,
+          target = price * (1 + want) ** n,
+          span = n > 1 ? " a year" : "",
+          past = accounts[s].now.eps_growth,
+          money = (x) => `${fmt(x)} ${currency}`,
+          text = (...parts) => el("p", {}, ...parts),
+          bold = (t) => el("b", { textContent: t }),
+          step = (t) => el("h4", { textContent: t }),
+          rows = cases
+            .map((c) => ({ ...c, needed: target / c.pe, growth: (1 + want) * (pe / c.pe) ** (1 / n) - 1 }))
+            .sort((a, b) => a.pe - b.pe),
+          mood = (c) => {
+            const x = c.pe / pe;
+            return x < 0.7
+              ? "Much less"
+              : x < 0.98
+                ? "Less"
+                : x <= 1.02
+                  ? "About the same"
+                  : x <= 1.3
+                    ? "More"
+                    : "Much more";
+          };
+        scene.need = { want, ...rows[0] };
+
+        const less = rows[0].pe / pe < 0.98 ? rows[0] : null,
+          more = rows.at(-1).pe / pe > 1.02 ? rows.at(-1) : null,
+          size = (x) => `${fmt(Math.abs(x) * 100, 1)}%${span}`,
+          meaning = [];
+        meaning.push([
+          bold("If they pay about the same as today, "),
+          `profit has to ${want < 0 ? "change" : "grow"} just as fast as the price you want: ${pct(want)}${span}.` +
+            (isNumber(past)
+              ? ` In the past years, it changed by ${pct(past)} a year, so ${past >= want ? "that would be no more than before" : "it would have to do better than before"}.`
+              : ""),
+        ]);
+        if (less)
+          meaning.push([
+            bold("If they pay less, "),
+            less.growth > 0
+              ? `profit has to make up for it and grow by ${size(less.growth)}.`
+              : `your target would still be reached with ${size(less.growth)} less profit.`,
+          ]);
+        if (more)
+          meaning.push([
+            bold("If they pay more, "),
+            more.growth >= 0
+              ? `growth of ${size(more.growth)} is enough, because the higher P/E helps.`
+              : "the price would reach your target even with less profit. This doesn't mean that profit should fall. It only shows how strong the effect of the P/E is.",
+          ]);
+        $("sExpect").replaceChildren(
+          step("1. Your target"),
+          text(
+            `Today the share costs ${money(price)}. With ${pct(want)}${n > 1 ? ` a year, after ${n} years` : " in one year"} that is `,
+            bold(money(target)),
+            ".",
+          ),
+          step("2. The two parts of the price"),
+          text(
+            `The company earns ${money(eps)} per share, and investors pay ${fmt(pe)} ${currency} for each ${currency} of profit (the P/E): `,
+            bold(`${fmt(eps)} × ${fmt(pe)} = ${money(price)}`),
+            ". To reach your target, at least one of the two has to change.",
+          ),
+          step("3. The profit you would need"),
+          text(
+            `Nobody knows what investors will pay ${n > 1 ? `in ${n} years` : "in a year"}. So here are the three P/E values from your table. Profit needed = target ÷ P/E.`,
+          ),
+          el(
+            "div",
+            { className: "scroll" },
+            el(
+              "table",
+              { id: "sNeed" },
+              el(
+                "thead",
+                {},
+                el(
+                  "tr",
+                  {},
+                  ...[
+                    `Investors pay for 1 ${currency} of profit`,
+                    "Profit per share needed",
+                    `Compared with ${fmt(eps)} today`,
+                    ...(n > 1 ? ["Per year"] : []),
+                  ].map((t) => el("th", { textContent: t })),
+                ),
+              ),
+              el(
+                "tbody",
+                {},
+                ...rows.map((c) =>
+                  el(
+                    "tr",
+                    {},
+                    el("td", {}, el("strong", { textContent: mood(c) + ": " }), fmt(c.pe, 1)),
+                    el("td", { textContent: money(c.needed) }),
+                    el("td", { textContent: pct(c.needed / eps - 1) }),
+                    ...(n > 1 ? [el("td", { textContent: pct(c.growth) })] : []),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          step("What does this mean?"),
+          el("ul", {}, ...meaning.map((parts) => el("li", {}, ...parts))),
+          ...(want > 0
+            ? [
+                text(
+                  bold("Your yardstick: "),
+                  `do you believe that this company can increase its profit by about ${fmt(want * 100, 1)}%${span}${n > 1 ? ` for ${n} years` : ""}?` +
+                    (less
+                      ? ' The "less" line shows how much could go wrong if investors become more cautious.'
+                      : ""),
+                ),
+              ]
+            : []),
+        );
+      }
+      // The equations, as three separate questions with the numbers of this company
+      function explainScene() {
+        const { price, pe, eps, swing, currency, cases, need } = scene,
+          n = S.ahead,
+          years = n > 1 ? `${n} years` : "1 year",
+          money = (x) => `${fmt(x)} ${currency}`,
+          text = (...parts) => el("p", {}, ...parts),
+          bold = (t) => el("b", { textContent: t }),
+          power = () => (n > 1 ? el("sup", { textContent: n }) : ""),
+          root = n > 1 ? [el("sup", { textContent: n }), "√"] : [],
+          line = (label, ...parts) => el("div", { className: "eq" }, label + ": ", ...parts),
+          middle = cases.find((c) => c.name === "Middle"),
+          questions = [];
+        if (middle)
+          questions.push({
+            ask: "What would the share be worth if my assumptions come true?",
+            from: "Your assumptions: profit growth and P/E",
+            to: "A price",
+            steps: [
+              text(
+                `The lines in the chart. Example: your middle case, with ${fmt(middle.growth * 100, 1)}% growth a year and a P/E of ${fmt(middle.pe, 1)} after ${years}.`,
+              ),
+              line(
+                "Profit per share today = price ÷ P/E",
+                fraction(fmt(price), fmt(pe)),
+                " = ",
+                bold(money(eps)),
+              ),
+              line(
+                `Profit per share after ${years}`,
+                `${fmt(eps)} × ${fmt(1 + middle.growth, 3)}`,
+                power(),
+                " = ",
+                bold(money(eps * (1 + middle.growth) ** n)),
+              ),
+              line(
+                "Price = profit per share × P/E",
+                `${fmt(eps * (1 + middle.growth) ** n)} × ${fmt(middle.pe, 1)} = `,
+                bold(money(middle.target)),
+              ),
+            ],
+          });
+        if (need) {
+          const target = price * (1 + need.want) ** n;
+          questions.push({
+            ask: "How much must profit grow to reach my target?",
+            from: "Your target price rise, and a P/E",
+            to: "A profit growth",
+            steps: [
+              text(
+                `The other way round: now the price is given and the growth is wanted. Your growth assumptions from question ${questions.length} play no part here. Example: ${pct(need.want)}${n > 1 ? " a year" : ""} as the target and the lowest P/E in your table, ${fmt(need.pe, 1)}.`,
+              ),
+              line(
+                `Target price after ${years}`,
+                `${fmt(price)} × ${fmt(1 + need.want, 3)}`,
+                power(),
+                " = ",
+                bold(money(target)),
+              ),
+              line(
+                "Profit per share needed = target ÷ P/E",
+                fraction(fmt(target), fmt(need.pe, 1)),
+                " = ",
+                bold(money(need.needed)),
+              ),
+              line(
+                "Compared with today",
+                fraction(fmt(need.needed), fmt(eps)),
+                " = ",
+                bold(`${fmt(need.needed / eps, 3)} times as much`),
+              ),
+              ...(n > 1
+                ? [
+                    line(
+                      `Per year (the ${n}${n === 3 ? "rd" : "th"} root spreads it over ${years})`,
+                      ...root,
+                      fmt(need.needed / eps, 3),
+                      ` = ${fmt(1 + need.growth, 3)}, so `,
+                      bold(pct(need.growth) + " a year"),
+                    ),
+                  ]
+                : [line("As a change", bold(pct(need.growth)))]),
+            ],
+          });
+        }
+        if (swing) {
+          const wide = swing * Math.sqrt(n),
+            times = Math.exp(wide);
+          questions.push({
+            ask: "How far could the price swing if it fluctuates as in the past?",
+            from: "Nothing: only past prices are used",
+            to: "A range",
+            steps: [
+              text(
+                `The shaded area in the chart. It knows nothing about profit, P/E or your assumptions. So it can be much wider or narrower than your three lines.`,
+              ),
+              line(
+                "Fluctuation in 1 year, from past prices",
+                bold(fmt(swing, 3)),
+                ` (${fmt(swing * 100, 1)}%)`,
+              ),
+              ...(n > 1
+                ? [line(`Fluctuation in ${years}`, `${fmt(swing, 3)} × √${n} = `, bold(fmt(wide, 3)))]
+                : []),
+              line("As a factor", "e", el("sup", { textContent: fmt(wide, 3) }), " = ", bold(fmt(times, 3))),
+              line("Upper end", `${fmt(price)} × ${fmt(times, 3)} = `, bold(money(price * times))),
+              line("Lower end", `${fmt(price)} ÷ ${fmt(times, 3)} = `, bold(money(price / times))),
+              text(
+                (n > 1
+                  ? `Why √${n} and not ${n}? Good and bad years partly cancel each other out, so the range grows more slowly than time. `
+                  : "") +
+                  "In about one of three cases, the price ends outside the range. Real prices also crash more often than this simple rule assumes.",
+              ),
+            ],
+          });
+        }
+        const table = el(
+          "table",
+          { id: "sAsk" },
+          el(
+            "thead",
+            {},
+            el("tr", {}, ...["Question", "Goes in", "Comes out"].map((t) => el("th", { textContent: t }))),
+          ),
+          el(
+            "tbody",
+            {},
+            ...questions.map((q, i) =>
+              el(
+                "tr",
+                {},
+                el("td", { textContent: `${i + 1}. ${q.ask}` }),
+                el("td", { textContent: q.from }),
+                el("td", { textContent: q.to }),
+              ),
+            ),
+          ),
+        );
+        $("sHow").replaceChildren(
+          el("summary", { textContent: "The equations with these numbers", className: "big" }),
+          ...(questions.length > 1
+            ? [
+                text("This view answers separate questions. Each has its own calculation:"),
+                el("div", { className: "scroll" }, table),
+              ]
+            : []),
+          ...questions.map((q, i) =>
+            el("div", { className: "ask" }, el("h4", { textContent: `${i + 1}. ${q.ask}` }), ...q.steps),
+          ),
+          el("p", {
+            className: "dim",
+            textContent: "The numbers shown are rounded; the program calculates with the exact ones.",
+          }),
+        );
+      }
+      let sceneGeo = null;
+      function drawScene() {
+        const g = $("sChart"),
+          W = g.clientWidth,
+          H = g.clientHeight,
+          { s, T, V, price, swing, end, cases } = scene,
+          n = S.ahead,
+          now = T.at(-1);
+        g.replaceChildren();
+        $("sTip").hidden = true;
+        sceneGeo = null;
+        if (W < 80) return;
+        const first = Math.max(0, at(T, now - Math.min(Math.max(n, 2), 5) * 365.25)),
+          past = T.slice(first).map((t, i) => [t, V[first + i]]),
+          years = (t) => (t - now) / 365.25,
+          band = (t, sign) => price * Math.exp(sign * swing * Math.sqrt(Math.max(years(t), 0))),
+          path = (c, t) => price * (c.target / price) ** ((t - now) / (end - now)),
+          future = Array.from({ length: 41 }, (_, i) => now + ((end - now) * i) / 40),
+          high = Math.max(...past.map((p) => p[1]), ...cases.map((c) => c.target), swing ? band(end, 1) : 0),
+          ticks = steps(0, high),
+          narrow = W < 560,
+          l = 58,
+          r = narrow ? 92 : 170,
+          t0 = 14,
+          b = 28;
+        const X = (d) => l + ((d - past[0][0]) / (end - past[0][0])) * (W - l - r),
+          Y = (v) => t0 + ((ticks.at(-1) - v) / ticks.at(-1)) * (H - t0 - b),
+          line = (pts) =>
+            pts.map(([d, v], i) => (i ? "L" : "M") + X(d).toFixed(1) + " " + Y(v).toFixed(1)).join("");
+        for (const v of ticks)
+          g.append(
+            sv("line", { x1: l, x2: W - r, y1: Y(v), y2: Y(v), stroke: "var(--line)" }),
+            sv("text", { x: l - 8, y: Y(v) + 4, "text-anchor": "end" }, fmt(v, ticks[1] < 1 ? 2 : 0)),
+          );
+        const y0 = new Date(past[0][0] * DAY).getUTCFullYear() + 1,
+          y1 = new Date(end * DAY).getUTCFullYear(),
+          every = Math.ceil(((y1 - y0 + 1) * 46) / (W - l - r));
+        for (let y = y0; y <= y1; y += every)
+          g.append(sv("text", { x: X(Date.UTC(y, 0, 1) / DAY), y: H - 8, "text-anchor": "middle" }, y));
+        if (swing)
+          g.append(
+            sv("path", {
+              d:
+                line([
+                  ...future.map((t) => [t, band(t, 1)]),
+                  ...[...future].reverse().map((t) => [t, band(t, -1)]),
+                ]) + "Z",
+              fill: colour(s),
+              "fill-opacity": 0.14,
+            }),
+          );
+        g.append(
+          sv("line", {
+            x1: X(now),
+            x2: X(now),
+            y1: t0,
+            y2: H - b,
+            stroke: "var(--dim)",
+            "stroke-dasharray": "3 4",
+          }),
+          sv("text", { x: X(now) - 6, y: t0 + 10, "text-anchor": "end" }, "today"),
+          sv("path", { d: line(past), fill: "none", stroke: colour(s), "stroke-width": 2 }),
+        );
+        for (const c of cases)
+          g.append(
+            sv("path", {
+              d: line(future.map((t) => [t, path(c, t)])),
+              fill: "none",
+              stroke: "var(--ink)",
+              "stroke-width": 2,
+              "stroke-dasharray": c.name === "Middle" ? "none" : "6 5",
+            }),
+          );
+        // Labels at the line ends, moved apart where they would overlap
+        const ends = cases.map((c) => ({ c, y: Y(c.target) })).sort((p, q) => p.y - q.y);
+        ends.forEach((e, i) => (e.ty = i ? Math.max(e.y, ends[i - 1].ty + 17) : e.y));
+        const over = ends.length ? ends.at(-1).ty - (H - b) : 0;
+        if (over > 0)
+          for (let i = ends.length - 1, limit = H - b; i >= 0; i--, limit = ends[i + 1].ty - 17)
+            ends[i].ty = Math.min(ends[i].ty, limit);
+        for (const e of ends)
+          g.append(
+            sv("circle", {
+              cx: X(end),
+              cy: e.y,
+              r: 4,
+              fill: "var(--ink)",
+              stroke: "var(--page)",
+              "stroke-width": 2,
+            }),
+            sv(
+              "text",
+              { x: W - r + 10, y: e.ty + 4 },
+              narrow ? fmt(e.c.target, 0) : `${e.c.name} ${fmt(e.c.target, 0)}`,
+            ),
+          );
+        const guide = sv("line", { y1: t0, y2: H - b, stroke: "var(--dim)", visibility: "hidden" });
+        g.append(guide);
+        sceneGeo = { l, r, W, X, past, now, end, band, path, guide };
+      }
+      $("sChart").onpointermove = (e) => {
+        if (!sceneGeo) return;
+        const { l, r, W, X, past, now, end, band, path, guide } = sceneGeo,
+          x = e.clientX - $("sChart").getBoundingClientRect().left;
+        if (x < l || x > W - r + 4) return $("sChart").onpointerleave();
+        const day = Math.min(end, past[0][0] + ((x - l) / (W - l - r)) * (end - past[0][0])),
+          rows = [],
+          add = (name, value) => rows.push(el("div", {}, name, el("b", { textContent: value })));
+        if (day <= now) {
+          const p =
+            past[
+              at(
+                past.map((q) => q[0]),
+                day,
+              )
+            ] || past[0];
+          add("Price", fmt(p[1]));
+        } else {
+          for (const c of [...scene.cases].sort((p, q) => q.target - p.target))
+            add(c.name, fmt(path(c, day)));
+          if (scene.swing) add("Shaded range", `${fmt(band(day, -1))} to ${fmt(band(day, 1))}`);
+        }
+        const tip = $("sTip");
+        tip.replaceChildren(el("strong", { textContent: nice(day) }), ...rows);
+        tip.hidden = false;
+        tip.style.left =
+          (X(day) + 14 + tip.offsetWidth > W ? Math.max(0, X(day) - 14 - tip.offsetWidth) : X(day) + 14) +
+          "px";
+        for (const k of ["x1", "x2"]) guide.setAttribute(k, X(day));
+        guide.setAttribute("visibility", "visible");
+      };
+      $("sChart").onpointerleave = () => {
+        $("sTip").hidden = true;
+        sceneGeo?.guide.setAttribute("visibility", "hidden");
+      };
+      $("sGuide").ontoggle = () => {
+        S.guide = $("sGuide").open;
+        save();
+      };
+      $("sPick").onchange = () => openScene($("sPick").value);
+      $("sYears").onchange = () => {
+        S.ahead = +$("sYears").value;
+        save();
+        updateScene();
+      };
+      $("sWant").oninput = () => {
+        if (useful("sWant")) {
+          S.want = $("sWant").valueAsNumber;
+          save();
+        }
+        updateScene();
+      };
+      $("sBack").onclick = () => {
+        delete S.scen[scene.s];
+        save();
+        openScene(scene.s);
+      };
+      new ResizeObserver(() => S.view === "scen" && scene && drawScene()).observe($("sChart"));
       // ---- Start ----
       autoView();
       refresh();

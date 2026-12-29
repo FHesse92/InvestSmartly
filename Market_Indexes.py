@@ -1,11 +1,14 @@
 """Chooses the stock market index that companies are best compared with.
 
-choose(symbols)   returns the fitting indexes, each with a short explanation
+choose(companies)   returns the fitting indexes, each with a short explanation
 
-The stock exchange decides, seen from the ending of the symbol: ALV.DE is traded
-in Germany, so it is compared with the DAX. Companies from several European
-countries share one index, the STOXX Europe 600, so that the chart stays readable.
+companies = [{"symbol": ..., "name": ...}, ...]
+
+Each company gets the largest index that contains it, according to Index_Members.py. If it is in
+none, it gets the index of its stock exchange. If companies would need different European
+indexes, they share the STOXX Europe 600, so that the chart stays readable.
 """
+import Index_Members
 
 # id: name, Yahoo symbol without dividends, symbol with dividends (if Yahoo has it), country, explanation
 INDEXES = {
@@ -47,33 +50,34 @@ INDEXES = {
 }
 EUROPE = {"dax", "ftse", "cac", "aex", "bel", "mib", "ibex", "smi", "atx", "omxs", "omxc", "stoxx"}
 
-# Ending of the symbol -> index. No ending means the USA.
-BY_ENDING = {
-    "": "sp500", "L": "ftse", "PA": "cac", "AS": "aex", "BR": "bel", "MI": "mib", "MC": "ibex", "SW": "smi",
-    "VI": "atx", "ST": "omxs", "CO": "omxc", "T": "nikkei", "HK": "hsi", "TO": "tsx", "V": "tsx", "AX": "asx",
-    "NS": "nifty", "BO": "nifty", "TW": "taiex", "KS": "kospi",
-    **dict.fromkeys("DE F MU BE DU HM HA SG".split(), "dax"),
-    **dict.fromkeys("OL HE IR LS WA".split(), "stoxx"),
-}
+BY_NAME = {data[0]: index for index, data in INDEXES.items()}
 
 
-def choose(symbols):
-    """Return the indexes for these companies. "symbols" says which companies each one is for."""
-    chosen = {}
-    for symbol in dict.fromkeys(filter(None, symbols)):
-        index = BY_ENDING.get(symbol.rpartition(".")[2] if "." in symbol else "")
-        if index:
-            chosen[symbol] = index
-    mixed = len(EUROPE & set(chosen.values())) > 1
-    if mixed:
+def choose(companies):
+    """Return the indexes. "symbols" says which companies each one is for, "members" which are in it.
+
+    "sure" is False if the member lists couldn't be read, so that a better answer may come later.
+    """
+    chosen, members, sure = {}, set(), True
+    for company in companies:
+        name, is_member, certain = Index_Members.find_largest(company)
+        sure = sure and certain
+        if name:
+            chosen[company["symbol"]] = BY_NAME[name]
+            if is_member:
+                members.add(company["symbol"])
+    if len(EUROPE & set(chosen.values())) > 1:
         chosen = {symbol: "stoxx" if index in EUROPE else index for symbol, index in chosen.items()}
+        shared = [c for c in companies if chosen.get(c["symbol"]) == "stoxx"]
+        members = {s for s in members if chosen[s] != "stoxx"} | set(
+            Index_Members.find_members("STOXX Europe 600", shared)["in"])
 
     result = []
     for index in dict.fromkeys(chosen.values()):
         name, price, total, country, about = INDEXES[index]
+        symbols = [symbol for symbol, its_index in chosen.items() if its_index == index]
         result.append({
-            "name": name, "price": price, "total": total, "about": about,
-            "place": "different European countries" if index == "stoxx" and mixed else country,
-            "symbols": [symbol for symbol, its_index in chosen.items() if its_index == index],
+            "name": name, "price": price, "total": total, "about": about, "place": country, "sure": sure,
+            "symbols": symbols, "members": [symbol for symbol in symbols if symbol in members],
         })
     return result
