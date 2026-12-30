@@ -37,7 +37,6 @@ import Competitor_Search
 import Connection
 import Fundamentals
 import Index_Members
-import Insurance_Figures
 import Interpretation
 import Local_AI
 import Market_Indexes
@@ -107,8 +106,8 @@ DATA_REQUESTS = {
 
 # Problems that are shown to the user in plain words
 KNOWN_PROBLEMS = (
-    Official_Reports.ReportError, Insurance_Figures.InsuranceError,
-    Yahoo_Finance.YahooError, Competitor_Search.SearchError, Local_AI.AIError, Period_Analysis.PeriodError,
+    Official_Reports.ReportError, Yahoo_Finance.YahooError, Competitor_Search.SearchError,
+    Local_AI.AIError, Period_Analysis.PeriodError,
     Interpretation.InterpretationError, Connection.ConnectionProblem)
 
 
@@ -135,22 +134,6 @@ class RequestHandler(BaseHTTPRequestHandler):
         except KNOWN_PROBLEMS as error:
             self.send_json(502, {"error": str(error)})
         except (KeyError, ValueError):
-            self.send_json(400, {"error": "Something in this request was missing or unreadable."})
-
-    def do_POST(self):
-        """Save insurance figures. Only the program's own page may do this."""
-        host = self.headers.get("Host") or ""
-        if (host.split(":")[0] not in (HOST, "localhost") or self.headers.get("Origin") != "http://" + host
-                or self.headers.get("Content-Type") != "application/json"):
-            return self.send_json(403, {"error": "Not allowed"})
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-            if self.path != "/api/insurance_figures" or not 0 < length < 5000:
-                return self.send_json(404, {"error": "Not found"})
-            self.send_json(200, Insurance_Figures.save_figures(json.loads(self.rfile.read(length))))
-        except Insurance_Figures.InsuranceError as error:
-            self.send_json(400, {"error": str(error)})
-        except (ValueError, AttributeError):
             self.send_json(400, {"error": "Something in this request was missing or unreadable."})
 
     def send_json(self, status, content):

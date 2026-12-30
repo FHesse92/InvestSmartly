@@ -99,6 +99,60 @@
       #scen li {
         margin: 4px 0;
       }
+      #sub,
+      #dragHint {
+        font-size: 14px;
+      }
+      /* Notes on where the data comes from and how far it can be trusted */
+      .fine {
+        font-style: italic;
+      }
+      /* A box around things that belong together, such as the chart and its table */
+      .panel {
+        --box: light-dark(#dff1e5, #17271d);
+        background: var(--box);
+        --line: light-dark(#a9cdb5, #3d5647);
+        --dim: light-dark(#3f5247, #abc0b2);
+        border-radius: 10px;
+        padding: 14px 18px;
+        margin: 12px 0;
+      }
+      #checkBox:empty,
+      #todayBox:has(> #fBars:empty),
+      #fBox:has(> #fTable:empty) {
+        display: none;
+      }
+      .panel h2 {
+        margin-top: 0 !important;
+      }
+      .panel .scroll:first-child table {
+        margin-top: 0;
+      }
+      #tableBox thead th,
+      #rMatrix th,
+      #rTable thead th,
+      #fTable > table > thead th {
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      #rPairs {
+        font-size: 14px;
+      }
+      #rMatrix thead th,
+      #rMatrix tbody th,
+      #rMatrix tbody td {
+        font-size: 14px;
+      }
+      .panel tbody tr:last-child th,
+      .panel tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      body.empty #chartBox,
+      body.empty #tableBox,
+      body.empty #risk {
+        display: none;
+      }
       /* The three calculations, each on its own shade of green */
       #scen .green1,
       #scen .green2,
@@ -161,12 +215,16 @@
         margin: 10px 0;
       }
       #risk h2 {
-        font-size: 17px;
+        font-size: 15px;
+        font-weight: 700;
         margin: 24px 0 4px;
       }
       #risk h4 {
         margin: 14px 0 2px;
         font-size: 14px;
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
       #rTable .dim {
         white-space: nowrap;
@@ -178,6 +236,11 @@
       }
       #risk details {
         margin: 12px 0;
+        font-size: 14px;
+      }
+      #risk details > summary {
+        font-size: 15px;
+        font-weight: 700;
       }
       #risk details p,
       #rPairs,
@@ -196,11 +259,18 @@
       #rMatrix th:first-child {
         text-align: left;
       }
-      #indexAbout:not(:empty) {
-        background: var(--bg);
-        border-radius: 6px;
-        padding: 10px 16px;
-        margin: 16px 0;
+      #indexAbout .what {
+        display: block;
+      }
+      #indexAbout .about,
+      #indexAbout .about small {
+        font-size: 14px;
+      }
+      #indexAbout p + p {
+        margin-top: 14px;
+      }
+      #indexAbout:empty {
+        display: none;
       }
       .scroll {
         overflow-x: auto;
@@ -209,7 +279,7 @@
         min-width: 210px;
         position: sticky;
         left: 0;
-        background: var(--page);
+        background: var(--box);
       }
       #fTable .how {
         min-height: 0;
@@ -260,9 +330,12 @@
         padding: 2px 6px 0;
       }
       #fTable td {
+        font-size: 14px;
         vertical-align: top;
       }
       #fHelp {
+        font-size: 14px;
+        font-style: italic;
         max-width: 80ch;
         margin: 8px 0;
       }
@@ -320,6 +393,13 @@
       #fTable td small {
         display: block;
       }
+      #fTable td:first-child > small {
+        font-size: 14px;
+        font-style: italic;
+      }
+      #fTable td > .how {
+        font-size: 13.5px;
+      }
       #fTable .group td {
         font-weight: 700;
         padding-top: 16px;
@@ -336,9 +416,12 @@
       #fNotes p {
         margin: 8px 0 0;
       }
+      #fBarsNote {
+        margin: 12px 0 0;
+      }
       #fBars {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
         gap: 14px;
       }
       #fBars section {
@@ -356,16 +439,20 @@
         color: GrayText;
       }
       #fBars h3 {
-        font-size: 15px;
+        font-size: 14px;
         margin: 0;
+      }
+      #fBars small {
+        font-size: 14px;
       }
       .bar {
         display: grid;
-        grid-template-columns: 108px 1fr 58px;
+        grid-template-columns: minmax(0, 140px) minmax(60px, 1fr) 62px;
         gap: 8px;
         align-items: center;
         margin-top: 7px;
-        font-size: 13px;
+        font-size: 14px;
+        font-style: italic;
       }
       .bar span:first-child {
         overflow: hidden;
@@ -374,7 +461,8 @@
       }
       .bar b {
         text-align: right;
-        font-weight: 600;
+        font-weight: 400;
+        white-space: nowrap;
       }
       .bar div {
         height: 14px;
@@ -386,13 +474,22 @@
         border-radius: 3px;
         min-width: 2px;
       }
+      #fund label[for="fPick"] {
+        font-size: 14px;
+        font-weight: 700;
+      }
       #fPick {
         font: inherit;
+        font-size: 14px;
         color: inherit;
         background: var(--bg);
         border: 1px solid var(--line);
         border-radius: 6px;
         padding: 7px 10px;
+      }
+      #fMapNote {
+        font-size: 14px;
+        margin-top: 6px;
       }
       .fChart svg {
         height: 320px;
@@ -495,6 +592,10 @@
         font-size: 14px;
         font-weight: 600;
         margin: 6px 0 0;
+      }
+      #aiAsk label.h {
+        font-size: 15px;
+        font-weight: 700;
       }
       input[type="text"],
       input[type="date"],
@@ -641,9 +742,6 @@
       #peers summary small {
         font-weight: 400;
       }
-      #checkBox {
-        margin: 12px 0;
-      }
       #checkBox p {
         margin: 6px 0;
       }
@@ -654,37 +752,29 @@
         cursor: pointer;
         padding: 6px 0;
       }
+      #fund #yearsTitle,
+      #fund #fMapTitle,
+      #fund #todayBox h2,
+      #fund #checkBox h2 {
+        font-size: 15.5px;
+        font-weight: 700;
+      }
+      #checkBox summary,
+      #checkBox > p:not(.dim) {
+        font-size: 14.5px;
+      }
       #checkBox table {
         max-width: 760px;
+        font-size: 14px;
+      }
+      #checkBox th {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
       }
       #checkBox .different td:last-child {
         font-weight: 600;
         color: light-dark(#b3261e, #ff9a92);
-      }
-      #insEdit summary {
-        cursor: pointer;
-        padding: 8px 0;
-      }
-      #insForm {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        gap: 12px;
-        max-width: 900px;
-        align-items: end;
-      }
-      #insForm input,
-      #insForm select {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        height: 38px;
-        margin-top: 4px;
-        padding: 0 10px;
-        font: inherit;
-        color: inherit;
-        background: var(--bg);
-        border: 1px solid var(--line);
-        border-radius: 6px;
       }
       #fTable a {
         color: var(--acc);
@@ -880,33 +970,43 @@
       </div>
       <div id="msg" class="dim" role="status"></div>
       <div id="err" role="alert"></div>
-      <div class="dim prices">Drag across the chart to select a period and find out what happened.</div>
-      <div id="plot" class="prices">
-        <svg id="svg" role="img" aria-label="Share price chart"></svg>
-        <div id="tip" hidden></div>
-      </div>
-      <div style="overflow-x: auto" class="prices growth">
-        <table>
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>Latest price</th>
-              <th>Change over period</th>
-              <th>Average per year</th>
-              <th>Largest fall</th>
-            </tr>
-          </thead>
-          <tbody id="tb"></tbody>
-        </table>
-      </div>
+      <section class="panel prices" id="chartBox" aria-label="Chart">
+        <div class="dim" id="dragHint">
+          Drag across the chart to select a period and find out what happened.
+        </div>
+        <div id="plot">
+          <svg id="svg" role="img" aria-label="Share price chart"></svg>
+          <div id="tip" hidden></div>
+        </div>
+      </section>
+      <section class="panel prices growth" id="tableBox" aria-label="Table">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Latest price</th>
+                <th>Change over period</th>
+                <th>Average per year</th>
+                <th>Largest fall</th>
+              </tr>
+            </thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+      </section>
       <div id="risk" class="prices">
-        <div class="scroll"><table id="rTable"></table></div>
-        <details id="rHow"></details>
-        <h2>Do they move together?</h2>
-        <p id="rPairs" class="dim"></p>
-        <div class="scroll"><table id="rMatrix"></table></div>
+        <section class="panel" aria-label="Risk of each company">
+          <div class="scroll"><table id="rTable"></table></div>
+          <details id="rHow"></details>
+        </section>
+        <section class="panel" id="rTogether">
+          <h2>Do they move together?</h2>
+          <p id="rPairs" class="dim"></p>
+          <div class="scroll"><table id="rMatrix"></table></div>
+        </section>
       </div>
-      <div id="indexAbout" class="prices"></div>
+      <div id="indexAbout" class="panel prices"></div>
       <div id="fund">
         <div class="row">
           <button id="aiGo">AI interpretation</button>
@@ -925,59 +1025,35 @@
           <div class="row" id="aiIdeas"></div>
           <div id="aiAskNote" class="dim" role="status"></div>
         </form>
-        <div id="fTable" class="scroll"></div>
-        <div id="fNotes" class="dim"></div>
-        <div id="checkBox"></div>
-        <details id="insEdit" hidden>
-          <summary>Add or update insurance figures</summary>
-          <p class="dim">
-            You find both ratios in the insurer's latest quarterly release. Search the web for the company
-            name and "Solvency II ratio" or "combined ratio".
+        <section class="panel" id="fBox" aria-label="Key figures">
+          <div id="fTable" class="scroll"></div>
+        </section>
+        <div id="fNotes" class="dim fine"></div>
+        <section class="panel" id="checkBox" aria-label="Check with official filings"></section>
+        <section class="panel" id="todayBox">
+          <h2>Compared today</h2>
+          <div id="fBars"></div>
+          <p id="fBarsNote" class="dim fine" hidden>
+            ≈ and a striped bar: only a rough value for banks and insurers. Much of their cash and debt comes
+            from customers, so compare them only with each other.
           </p>
-          <form id="insForm">
-            <label
-              >Insurer
-              <select name="symbol"></select
-            ></label>
-            <label>Solvency ratio, % <input name="solvency" inputmode="decimal" /></label>
-            <label
-              >Rules
-              <select name="rule">
-                <option>Solvency II</option>
-                <option>Swiss Solvency Test</option>
-                <option>Other</option>
-              </select></label
-            >
-            <label>Date of the solvency ratio <input name="date" type="date" /></label>
-            <label>Combined ratio, % <input name="combined" inputmode="decimal" /></label>
-            <label>Period of the combined ratio <input name="period" placeholder="e.g. 2026" /></label>
-            <label
-              >Link to the source (optional) <input name="source" type="url" placeholder="https://"
-            /></label>
-            <div class="row">
-              <button>Save</button><button type="button" id="insReset">Remove my figures</button>
-            </div>
-            <small id="insNote" role="status"></small>
-          </form>
-        </details>
-        <h2>Compared today</h2>
-        <div id="fBars"></div>
-        <p id="fBarsNote" class="dim" hidden>
-          ≈ and a striped bar: only a rough value for banks and insurers. Much of their cash and debt comes
-          from customers, so compare them only with each other.
-        </p>
-        <h2>Over the years</h2>
-        <div class="row">
-          <label for="fPick">Figure</label>
-          <select id="fPick"></select>
-        </div>
-        <p id="fHelp" class="dim"></p>
-        <div class="fChart"><svg id="fTrend" role="img" aria-label="Key figure over the years"></svg></div>
-        <h2 id="fMapTitle"></h2>
-        <div class="fChart">
-          <svg id="fMap" role="img" aria-label="Price compared with profitability"></svg>
-        </div>
-        <div id="fMapNote" class="dim"></div>
+        </section>
+        <section class="panel" id="yearsBox">
+          <h2 id="yearsTitle">Over the years</h2>
+          <div class="row">
+            <label for="fPick">Figure</label>
+            <select id="fPick"></select>
+          </div>
+          <p id="fHelp" class="dim"></p>
+          <div class="fChart"><svg id="fTrend" role="img" aria-label="Key figure over the years"></svg></div>
+        </section>
+        <section class="panel" id="mapBox">
+          <h2 id="fMapTitle"></h2>
+          <div class="fChart">
+            <svg id="fMap" role="img" aria-label="Price compared with profitability"></svg>
+          </div>
+          <div id="fMapNote" class="dim fine"></div>
+        </section>
       </div>
       <div id="scen">
         <details id="sGuide">
@@ -1031,7 +1107,7 @@
             <h2>Your assumptions</h2>
             <p id="sPast" class="dim"></p>
             <div class="scroll"><table id="sForm"></table></div>
-            <p id="sNote" class="dim"></p>
+            <p id="sNote" class="dim fine"></p>
           </section>
           <section class="green2">
             <h2>What would it take to reach your target?</h2>
@@ -1045,7 +1121,7 @@
         <p id="sLoss"></p>
         <details id="sHow" class="green3"></details>
       </div>
-      <p class="dim">
+      <p class="dim fine">
         Data: Yahoo Finance, for personal use. Company descriptions: Wikipedia (CC BY-SA). Prices can be
         delayed or contain errors. Past performance doesn't predict future results.
       </p>
@@ -1324,6 +1400,7 @@
         $("index").checked = S.index;
         document.body.classList.toggle("scen", S.view === "scen" && !!S.main);
         document.body.classList.toggle("risk", S.view === "risk" && !!S.main);
+        document.body.classList.toggle("empty", !S.main);
         document.body.classList.toggle("noIndex", S.view === "price"); // points and prices don't share a scale
         $("want").placeholder = "Find competitor companies to " + (S.main ? nameOf(S.main) : "Trane");
         $("cnt").textContent = S.sel.length + " added";
@@ -1708,7 +1785,7 @@
             ...line("Only " + withoutForm(base.name), m.only_base),
             ...line("Only " + shortName(s), m.only_company),
             el("div", {
-              className: "dim",
+              className: "dim fine",
               textContent: m.from_wikipedia
                 ? "Estimated by the AI on your computer from Wikipedia."
                 : "Estimated by the AI on your computer from memory, because no Wikipedia article was found.",
@@ -2101,15 +2178,18 @@
               {},
               swatch(x.s),
               " ",
-              el("strong", { textContent: x.index.name + ": " }),
-              [x.index.about, reason(x.index), dividends(x)].filter(Boolean).join(" "),
+              el("strong", { textContent: x.index.name }),
+              el("span", {
+                className: "what",
+                textContent: [x.index.about, reason(x.index), dividends(x)].filter(Boolean).join(" "),
+              }),
               memberLine(x.index, true),
             ),
           ),
           ...(lines.length && S.view === "idx"
             ? [
                 el("p", {
-                  className: "dim",
+                  className: "dim fine",
                   textContent:
                     "An index shows how a whole market did. A company whose line ends above it did better than the market.",
                 }),
@@ -2255,7 +2335,7 @@
             "How far the latest value is below the highest one in the period shown. 0% means it is at its high.",
           ),
           el("p", {
-            className: "dim",
+            className: "dim fine",
             textContent:
               "All figures cover only the period shown, so a longer one often shows more risk. The past doesn't tell how risky the future will be.",
           }),
@@ -2298,7 +2378,7 @@
                 ...grid[i].map((c) => {
                   const box = el("td", { textContent: c == null ? "–" : fmt(c).replace("-0.00", "0.00") });
                   if (c > 0)
-                    box.style.background = `color-mix(in srgb, var(--acc) ${Math.round(c * 45)}%, var(--page))`;
+                    box.style.background = `color-mix(in srgb, var(--acc) ${Math.round(c * 45)}%, transparent)`;
                   return box;
                 }),
               ),
@@ -2705,7 +2785,7 @@
               el("ul", {}, ...r.sources.map(link)),
             );
           else parts.push(el("p", { className: "dim", textContent: r.problem }));
-          if (r.note) parts.push(el("p", { className: "dim", textContent: r.note }));
+          if (r.note) parts.push(el("p", { className: "dim fine", textContent: r.note }));
           if (r.headlines.length)
             parts.push(
               el("small", { textContent: "Headlines on Google News (not read by the AI):" }),
@@ -2883,7 +2963,7 @@
                 : ""),
           ),
           el("p", {
-            className: "dim",
+            className: "dim fine",
             textContent:
               "Results are rounded. The P/E under Fundamentals can differ, because it uses today's price and the last twelve months where Yahoo has them.",
           }),
@@ -2931,7 +3011,7 @@
                 ]
               : []),
             el("p", {
-              className: "dim",
+              className: "dim fine",
               textContent:
                 "The table is calculated. The text is written by the AI on your computer from the reasons and figures. It shows what fits together, not what is proven, and isn't investment advice." +
                 (x.removed
@@ -3523,7 +3603,7 @@
             ),
             el(
               "p",
-              { className: "dim" },
+              { className: "dim fine" },
               `All amounts in ${c.currency}. A difference isn't always a mistake: Yahoo sorts some items differently, for example leases or discontinued businesses. `,
               el("a", { href: c.url, target: "_blank", rel: "noopener", textContent: "Filings at the SEC" }),
             ),
@@ -3600,7 +3680,7 @@
               ...(x.removed
                 ? [
                     el("p", {
-                      className: "dim",
+                      className: "dim fine",
                       textContent: `Left out: ${x.removed} sentence(s) with wrong company figures or buying advice.`,
                     }),
                   ]
@@ -3720,7 +3800,7 @@
               ]
             : []),
           el("p", {
-            className: "dim",
+            className: "dim fine",
             textContent:
               "Written by the AI on your computer, only from the figures below. It can draw wrong conclusions and isn't investment advice." +
               (x.removed
@@ -3906,7 +3986,7 @@
           if (!x) return el("td", { className: "none", textContent: all ? "no data" : "not used" });
           const about =
             key === "solvency"
-              ? [x.rule, niceDate(x.date) + (x.old ? " (old, please update)" : "")]
+              ? [x.rule, niceDate(x.date) + (x.old ? " (old)" : "")]
               : [x.period, x.business];
           return el(
             "td",
@@ -3989,58 +4069,8 @@
           ]),
         ];
       }
-      function insuranceForm(on) {
-        const insurers = on.filter((s) => accounts[s].insurance),
-          form = $("insForm");
-        $("insEdit").hidden = !insurers.length;
-        if (!insurers.length) return;
-        const chosen = insurers.includes(form.symbol.value) ? form.symbol.value : insurers[0];
-        form.symbol.replaceChildren(
-          ...insurers.map((s) => el("option", { value: s, textContent: shortName(s) })),
-        );
-        form.symbol.value = chosen;
-        fillInsurance();
-      }
-      function fillInsurance() {
-        const form = $("insForm"),
-          { solvency, combined } = accounts[form.symbol.value].insurance;
-        form.solvency.value = solvency?.value ?? "";
-        form.rule.value = solvency?.rule || "Solvency II";
-        form.date.value = solvency?.date || "";
-        form.combined.value = combined?.value ?? "";
-        form.period.value = combined?.period || "";
-        form.source.value = "";
-        $("insNote").textContent = "";
-      }
-      $("insForm").symbol.onchange = fillInsurance;
-      async function saveInsurance(empty) {
-        const form = $("insForm"),
-          s = form.symbol.value,
-          entry = empty ? { symbol: s } : Object.fromEntries(new FormData(form));
-        try {
-          const answer = await fetch("/api/insurance_figures", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(entry),
-          });
-          const saved = await answer.json();
-          if (!answer.ok) throw new Error(saved.error);
-          accounts[s].insurance = saved;
-          for (const id in aiTexts) if (id.split(",").includes(s)) delete aiTexts[id]; // written with the old figures
-          drawFundamentals(lastFund);
-          $("insNote").textContent = empty ? "Your figures were removed." : "Saved.";
-        } catch (e) {
-          $("insNote").textContent = e.message;
-        }
-      }
-      $("insForm").onsubmit = (e) => {
-        e.preventDefault();
-        saveInsurance(false);
-      };
-      $("insReset").onclick = () => saveInsurance(true);
       function drawTable(on) {
         lastFund = on;
-        insuranceForm(on);
         const head = el(
           "tr",
           {},
@@ -4261,7 +4291,7 @@
                   cy: Y(p.v),
                   r: 5,
                   fill: colour(s),
-                  stroke: "var(--page)",
+                  stroke: "var(--box)",
                   "stroke-width": 2,
                 }),
                 `${nameOf(s)}, ${p.label}: ${name} ${show(p.v, unit)}`,
@@ -4334,7 +4364,7 @@
           placed.push({ x0, width, ty });
           g.append(
             withTitle(
-              sv("circle", { cx, cy, r: 7, fill: colour(p.s), stroke: "var(--page)", "stroke-width": 2 }),
+              sv("circle", { cx, cy, r: 7, fill: colour(p.s), stroke: "var(--box)", "stroke-width": 2 }),
               `${nameOf(p.s)}: P/E ${show(p.x, "x")}, ${name} ${show(p.y, "%")}`,
             ),
             sv("text", { x: left ? cx - 12 : cx + 12, y: ty, "text-anchor": left ? "end" : "start" }, text),
@@ -4822,7 +4852,7 @@
             el("div", { className: "ask" }, el("h4", { textContent: `${i + 1}. ${q.ask}` }), ...q.steps),
           ),
           el("p", {
-            className: "dim",
+            className: "dim fine",
             textContent: "The numbers shown are rounded; the program calculates with the exact ones.",
           }),
         );
