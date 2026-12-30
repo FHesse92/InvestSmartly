@@ -8,10 +8,15 @@ Main.py                starts the program and connects the GUI to the data
 Yahoo_Finance.py       all calls to Yahoo Finance
 Fundamentals.py        calculates key figures such as the P/E ratio
 Index_Members.py       finds out which companies belong to an index
+Insurance_Figures.py   solvency and combined ratios of insurers, from company reports
+Official_Reports.py    accounts from the US regulator SEC, to fill gaps and to check Yahoo
 Interpretation.py      lets the AI put the key figures into words
 Connection.py          connects the news of a period with the key figures
 Company_Descriptions.py  finds a one-line description of companies in Wikipedia
-Competitor_Search.py   finds competitors
+Competitor_Search.py   finds competitors, from Same_Industry.py or with the AI
+Same_Industry.py       finds companies of the same industry in the index lists
+Market_Size.py         calculates the market value of companies
+Business_Match.py      estimates with the AI how much two businesses match
 Period_Analysis.py     finds and explains the key dates of a selected period
 Market_Indexes.py      chooses the index the companies are compared with
 News_Search.py         finds news articles
@@ -26,14 +31,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
+import Business_Match
 import Company_Descriptions
 import Competitor_Search
 import Connection
 import Fundamentals
 import Index_Members
+import Insurance_Figures
 import Interpretation
 import Local_AI
 import Market_Indexes
+import Official_Reports
 import Period_Analysis
 import Yahoo_Finance
 
@@ -68,7 +76,7 @@ def stop_ai(args):
 DATA_REQUESTS = {
     "/api/history": lambda args: Yahoo_Finance.get_price_history(args.get("symbol", "")),
     "/api/fundamentals": lambda args: Fundamentals.get_fundamentals(
-        args.get("symbol", ""), args.get("industry", "")),
+        args.get("symbol", ""), args.get("industry", ""), args.get("name", "")),
     "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
     "/api/question": answer_question,
     "/api/stop": stop_ai,
@@ -79,7 +87,13 @@ DATA_REQUESTS = {
     "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
     "/api/descriptions": lambda args: Company_Descriptions.describe(json.loads(args.get("companies", "[]"))),
     "/api/competitors": lambda args: Competitor_Search.find_competitors(
-        args.get("request", ""), args.get("company", "")),
+        args.get("request", ""), json.loads(args.get("company", "{}"))),
+    "/api/competitors_ai": lambda args: Competitor_Search.ask_ai(
+        args.get("request", ""), args.get("company", ""), json.loads(args.get("known", "[]")),
+        args.get("base", "")),
+    "/api/cross_check": lambda args: Official_Reports.cross_check(args["symbol"], args.get("name", "")),
+    "/api/business_match": lambda args: Business_Match.compare(
+        json.loads(args.get("company", "{}")), json.loads(args.get("base", "{}"))),
     "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
         args.get("symbols", "").split(","), args.get("start", ""), args.get("end", ""),
         json.loads(args.get("names", "{}"))),
@@ -92,6 +106,7 @@ DATA_REQUESTS = {
 
 # Problems that are shown to the user in plain words
 KNOWN_PROBLEMS = (
+    Official_Reports.ReportError, Insurance_Figures.InsuranceError,
     Yahoo_Finance.YahooError, Competitor_Search.SearchError, Local_AI.AIError, Period_Analysis.PeriodError,
     Interpretation.InterpretationError, Connection.ConnectionProblem)
 
@@ -119,6 +134,22 @@ class RequestHandler(BaseHTTPRequestHandler):
         except KNOWN_PROBLEMS as error:
             self.send_json(502, {"error": str(error)})
         except (KeyError, ValueError):
+            self.send_json(400, {"error": "Something in this request was missing or unreadable."})
+
+    def do_POST(self):
+        """Save insurance figures. Only the program's own page may do this."""
+        host = self.headers.get("Host") or ""
+        if (host.split(":")[0] not in (HOST, "localhost") or self.headers.get("Origin") != "http://" + host
+                or self.headers.get("Content-Type") != "application/json"):
+            return self.send_json(403, {"error": "Not allowed"})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if self.path != "/api/insurance_figures" or not 0 < length < 5000:
+                return self.send_json(404, {"error": "Not found"})
+            self.send_json(200, Insurance_Figures.save_figures(json.loads(self.rfile.read(length))))
+        except Insurance_Figures.InsuranceError as error:
+            self.send_json(400, {"error": str(error)})
+        except (ValueError, AttributeError):
             self.send_json(400, {"error": "Something in this request was missing or unreadable."})
 
     def send_json(self, status, content):

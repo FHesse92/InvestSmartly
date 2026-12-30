@@ -2,6 +2,7 @@
 
 describe(companies)   returns {symbol: {"text": description, "url": Wikipedia page}},
                       with None if there is no certain match
+get_profile(company)  returns a longer text about the business, "" if there is none
 
 companies = [{"symbol": ..., "name": ...}, ...]
 
@@ -10,7 +11,7 @@ describes it as a business. So "Apple" the fruit is never shown.
 """
 import json
 import re
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 from urllib.request import Request, urlopen
 
 import News_Search
@@ -26,6 +27,10 @@ BUSINESS = re.compile(
     r"bank|banking|institution|insurer|reinsurer|airline|automaker|brewer|brewery|distributor|operator|developer|publisher|"
     r"firm|business|group|utility|contractor|trust|brokerage|enterprise|subsidiary)\b", re.I)
 
+PROFILE_LETTERS = 1200
+PRODUCTS = re.compile(r"^[ \t]*\|[ \t]*(products|services|divisions)[ \t]*=(.*?)(?=^[ \t]*\|[ \t]*\w+[ \t]*=|^\}\}|\Z)",
+                      re.M | re.S | re.I)
+
 _cache = {}  # symbol -> description and page, or None if there is none
 
 
@@ -39,6 +44,30 @@ def describe(companies):
         except (OSError, ValueError, KeyError, TypeError):
             pass  # descriptions are an extra: the search works without them
     return {c["symbol"]: _cache[c["symbol"]] for c in companies if c["symbol"] in _cache}
+
+
+def get_profile(company):
+    """The products named in Wikipedia's fact box, and the introduction of the article."""
+    found = describe([company]).get(company["symbol"])
+    if not found:
+        return ""
+    title = unquote(found["url"][len(PAGE_URL):]).replace("_", " ")
+    try:
+        page = _ask([title], prop="extracts|revisions", exintro=1, explaintext=1,
+                    rvprop="content", rvslots="main", rvsection=0).get(title, {})
+        box = page["revisions"][0]["slots"]["main"]["content"] if page.get("revisions") else ""
+    except (OSError, ValueError, KeyError, TypeError):
+        return found["text"]
+    lines = [name.capitalize() + ": " + _plain_list(text) for name, text in PRODUCTS.findall(box) if _plain_list(text)]
+    return "\n".join(lines + [" ".join(page.get("extract", "").split())])[:PROFILE_LETTERS]
+
+
+def _plain_list(text):
+    """{{ubl|[[Life insurance]]|[[Mortgage loan]]s}} becomes Life insurance, Mortgage loans."""
+    text = re.sub(r"<!--.*?-->|<ref[^>/]*/>|<ref.*?</ref>", "", text, flags=re.S)
+    text = re.sub(r"\[\[(?:[^\[\]|]*\|)?([^\[\]]*)\]\]", r"\1", text)
+    text = re.sub(r"\{\{\s*[\w ]+|\}\}|<[^>]*>", "|", text)
+    return ", ".join(part.strip() for part in re.split(r"[|*\n]", text) if re.search(r"\w", part) and "=" not in part)
 
 
 def _look_up(companies):

@@ -346,6 +346,15 @@
         border-radius: 6px;
         padding: 12px 14px;
       }
+      #fBars .rough {
+        mask: repeating-linear-gradient(135deg, #000 0 4px, #0006 4px 8px);
+      }
+      #fBars .empty {
+        opacity: 0.5;
+      }
+      #fPick option:disabled {
+        color: GrayText;
+      }
       #fBars h3 {
         font-size: 15px;
         margin: 0;
@@ -620,6 +629,89 @@
         cursor: pointer;
         border-radius: 4px;
       }
+      #peers summary {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--side);
+        padding: 8px 4px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #peers summary small {
+        font-weight: 400;
+      }
+      #checkBox {
+        margin: 12px 0;
+      }
+      #checkBox p {
+        margin: 6px 0;
+      }
+      #checkBox a {
+        color: var(--acc);
+      }
+      #checkBox summary {
+        cursor: pointer;
+        padding: 6px 0;
+      }
+      #checkBox table {
+        max-width: 760px;
+      }
+      #checkBox .different td:last-child {
+        font-weight: 600;
+        color: light-dark(#b3261e, #ff9a92);
+      }
+      #insEdit summary {
+        cursor: pointer;
+        padding: 8px 0;
+      }
+      #insForm {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        max-width: 900px;
+        align-items: end;
+      }
+      #insForm input,
+      #insForm select {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        height: 38px;
+        margin-top: 4px;
+        padding: 0 10px;
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+      #fTable a {
+        color: var(--acc);
+      }
+      #matchBar[hidden] {
+        display: none;
+      }
+      #match {
+        position: fixed;
+        z-index: 20;
+        width: 300px;
+        max-width: calc(100vw - 16px);
+        padding: 10px 12px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        box-shadow: 0 4px 14px #0003;
+        pointer-events: none;
+        font-size: 14px;
+      }
+      #match b {
+        display: block;
+        font-size: 16px;
+      }
+      #match div {
+        margin-top: 5px;
+      }
       #peers label:hover {
         background: var(--bg);
       }
@@ -757,12 +849,17 @@
         <textarea id="want" rows="2" maxlength="300"></textarea>
         <div class="row">
           <button id="go">Search</button>
+          <button id="goAI" type="button" hidden>Ask the AI for more</button>
           <button id="goStop" type="button" hidden>Stop</button>
         </div>
       </form>
       <div id="note" class="dim" role="status"></div>
+      <div class="row" id="matchBar" hidden>
+        <small id="matchNote" role="status"></small><button id="matchStop">Stop</button>
+      </div>
       <div class="row" id="picked"><small id="cnt"></small><button id="clr">Clear all</button></div>
       <div id="peers"></div>
+      <div id="match" role="tooltip" hidden></div>
     </aside>
     <main>
       <h1 id="t"></h1>
@@ -830,8 +927,45 @@
         </form>
         <div id="fTable" class="scroll"></div>
         <div id="fNotes" class="dim"></div>
+        <div id="checkBox"></div>
+        <details id="insEdit" hidden>
+          <summary>Add or update insurance figures</summary>
+          <p class="dim">
+            You find both ratios in the insurer's latest quarterly release. Search the web for the company
+            name and "Solvency II ratio" or "combined ratio".
+          </p>
+          <form id="insForm">
+            <label
+              >Insurer
+              <select name="symbol"></select
+            ></label>
+            <label>Solvency ratio, % <input name="solvency" inputmode="decimal" /></label>
+            <label
+              >Rules
+              <select name="rule">
+                <option>Solvency II</option>
+                <option>Swiss Solvency Test</option>
+                <option>Other</option>
+              </select></label
+            >
+            <label>Date of the solvency ratio <input name="date" type="date" /></label>
+            <label>Combined ratio, % <input name="combined" inputmode="decimal" /></label>
+            <label>Period of the combined ratio <input name="period" placeholder="e.g. 2026" /></label>
+            <label
+              >Link to the source (optional) <input name="source" type="url" placeholder="https://"
+            /></label>
+            <div class="row">
+              <button>Save</button><button type="button" id="insReset">Remove my figures</button>
+            </div>
+            <small id="insNote" role="status"></small>
+          </form>
+        </details>
         <h2>Compared today</h2>
         <div id="fBars"></div>
+        <p id="fBarsNote" class="dim" hidden>
+          ≈ and a striped bar: only a rough value for banks and insurers. Much of their cash and debt comes
+          from customers, so compare them only with each other.
+        </p>
         <h2>Over the years</h2>
         <div class="row">
           <label for="fPick">Figure</label>
@@ -966,12 +1100,19 @@
         e.append(...k);
         return e;
       };
+      // Business comparisons, see further below
+      const matches = {}; // "ALV.DE G.MI" -> answer, or { problem }
+      let queue = [],
+        pointed = null, // the company under the mouse: { s, row }
+        hoverTimer = 0;
       // ---- What the user has selected (remembered in the browser) ----
       let S = {
         main: "", // symbol of the chosen company
         sel: [], // symbols added for comparison
         found: [], // symbols from the last competitor search
-        info: {}, // symbol -> name, exchange and industry
+        closed: [], // regions of the list that are folded
+        base: null, // the company they are ranked against: { symbol, name, size }
+        info: {}, // symbol -> name, exchange, industry and size (market value in euros)
         view: "idx",
         manual: false,
         range: "10",
@@ -1001,7 +1142,7 @@
         S.saved = 2;
         // If drawing the chart failed last time, keep the companies but reset the view
         if (localStorage.stockcompare_drawing)
-          S = { ...DEFAULTS, main: S.main, sel: S.sel, found: S.found, info: S.info };
+          S = { ...DEFAULTS, main: S.main, sel: S.sel, found: S.found, base: S.base, info: S.info };
         delete localStorage.stockcompare_drawing;
       } catch {}
       if (!validDate(S.from)) S.from = "";
@@ -1178,6 +1319,7 @@
         if (document.activeElement !== $("from")) $("from").value = S.from; // not while typing
         $("div").checked = S.div;
         $("log").checked = S.log;
+        $("goAI").hidden = !S.found.length;
         $("fx").checked = S.fx;
         $("index").checked = S.index;
         document.body.classList.toggle("scen", S.view === "scen" && !!S.main);
@@ -1188,27 +1330,52 @@
         $("picked").hidden = !S.sel.length;
         const list = [...S.sel.filter((s) => !S.found.includes(s)), ...S.found].filter((s) => s !== S.main);
         const keep = $("peers").scrollTop;
-        $("peers").replaceChildren(
-          ...list.map((s) => {
-            const c = el("input", { type: "checkbox", checked: S.sel.includes(s) });
-            if (c.checked) c.style.accentColor = colour(s);
-            c.dataset.s = s;
-            c.onchange = () => toggle(s, c.checked);
-            const more = [S.info[s]?.industry, S.info[s]?.exchange].filter(Boolean).join(", ");
-            return el(
-              "label",
+        hideMatch();
+        const row = (s) => {
+          const c = el("input", { type: "checkbox", checked: S.sel.includes(s) });
+          if (c.checked) c.style.accentColor = colour(s);
+          c.dataset.s = s;
+          c.setAttribute("aria-describedby", "match");
+          c.onfocus = () => c.matches(":focus-visible") && showMatch(s, c.closest("label"));
+          c.onblur = hideMatch;
+          c.onchange = () => toggle(s, c.checked);
+          const more = [S.info[s]?.industry, S.info[s]?.exchange].filter(Boolean).join(", "),
+            size = S.info[s]?.size;
+          return el(
+            "label",
+            {
+              onmouseenter: (e) => movedSinceStop(e) && showMatch(s, e.currentTarget),
+              onmouseleave: hideMatch,
+            },
+            c,
+            el(
+              "span",
               {},
-              c,
-              el(
-                "span",
-                {},
-                nameOf(s),
-                el("small", { textContent: more }),
-                aboutLine(s),
-                wikiLink(s, nameOf(s)),
-              ),
-            );
-          }),
+              nameOf(s),
+              el("small", { textContent: more }),
+              ...(size ? [el("small", { textContent: "Market value " + euros(size) })] : []),
+              aboutLine(s),
+              wikiLink(s, nameOf(s)),
+            ),
+          );
+        };
+        $("peers").replaceChildren(
+          ...REGIONS.map(([region]) => [region, list.filter((s) => regionOf(s) === region)])
+            .filter(([, members]) => members.length)
+            .map(([region, members]) => {
+              const box = el(
+                "details",
+                { open: !S.closed.includes(region) },
+                el("summary", {}, region + " ", el("small", { textContent: members.length })),
+                ...members.map(row),
+              );
+              box.ontoggle = () => {
+                S.closed = S.closed.filter((x) => x !== region);
+                if (!box.open) S.closed.push(region);
+                save();
+              };
+              return box;
+            }),
         );
         $("peers").scrollTop = keep;
         if (list.length) describe(list.map((s) => ({ symbol: s, name: nameOf(s) })));
@@ -1227,7 +1394,39 @@
           ?.focus();
       }
       const remember = (x) =>
-        (S.info[x.symbol] = { name: x.name, exchange: x.exchange, industry: x.industry });
+        (S.info[x.symbol] = {
+          name: x.name,
+          exchange: x.exchange,
+          industry: x.industry,
+          size: x.size ?? S.info[x.symbol]?.size,
+        });
+      const euros = (n) =>
+        "€" +
+        (n < 1e9
+          ? Math.round(n / 1e6) + " million"
+          : (n / 1e9).toLocaleString("en", { maximumFractionDigits: n < 1e10 ? 1 : 0 }) + " bn");
+      // The region of the stock exchange, read from the ending of the symbol: ALV.DE, 7203.T, or none for the USA
+      const REGIONS = [
+        [
+          "Europe",
+          "DE F SG MU BE DU HM HA L IL PA AS BR MI MC SW VI ST CO HE OL IR LS WA AT PR BD IS TL RG VS IC RO ME CY",
+        ],
+        ["Americas", "TO V NE CN SA MX BA SN CL LM CR"],
+        ["Asia Pacific", "T HK SS SZ KS KQ TW TWO AX XA NZ NS BO SI BK JK KL PS VN CM"],
+        ["Other regions", ""],
+      ];
+      function regionOf(s) {
+        const ending = s.match(/\.(\w+)$/)?.[1];
+        return ending
+          ? (REGIONS.find(([, e]) => e.split(" ").includes(ending)) || REGIONS[3])[0]
+          : "Americas";
+      }
+      // How many times larger or smaller than the base company. Half and double are equally far away.
+      function rankBySize() {
+        if (!S.base?.size) return;
+        const distance = (s) => (S.info[s]?.size ? Math.abs(Math.log(S.info[s].size / S.base.size)) : 1e9);
+        S.found.sort((a, b) => distance(a) - distance(b));
+      }
       // ---- One-line descriptions of companies, by Company_Descriptions.py ----
       const about = {}; // symbol -> { text, url }, null if there is none
       const aboutLine = (s) => {
@@ -1255,16 +1454,21 @@
       // Names are shown at once; the descriptions are filled in when they arrive
       async function describe(list) {
         const missing = list.filter((x) => !(x.symbol in about));
-        if (missing.length) {
-          const ask = missing.map(({ symbol, name }) => ({ symbol, name }));
-          let found = {};
+        for (let i = 0; i < missing.length; i += 20) {
+          const ask = missing.slice(i, i + 20).map(({ symbol, name }) => ({ symbol, name }));
           try {
-            found = await api("/api/descriptions?" + new URLSearchParams({ companies: JSON.stringify(ask) }));
+            Object.assign(
+              about,
+              await api("/api/descriptions?" + new URLSearchParams({ companies: JSON.stringify(ask) })),
+            );
           } catch {
             return; // only an extra: the search works without it
           }
-          Object.assign(about, found);
+          fillDescriptions(list);
         }
+        fillDescriptions(list);
+      }
+      function fillDescriptions(list) {
         for (const line of document.querySelectorAll("[data-about]"))
           line.textContent = about[line.dataset.about]?.text || "";
         document.querySelectorAll("[data-wiki]").forEach(fillLink);
@@ -1284,6 +1488,9 @@
           searching.stop();
           S.sel = [];
           S.found = [];
+          S.base = null;
+          matching.stop();
+          matchBar();
           note("");
         }
         S.main = x.symbol;
@@ -1354,6 +1561,7 @@
       // ---- Work of the AI that can be stopped ----
       // Each kind has a Stop button and one or more start buttons. Only one job per kind runs at a time.
       let jobCount = 0;
+      const aiRunning = new Set(); // which AI work is going on
       function aiWork(starters, stop) {
         let running = "";
         const show = (busy) => {
@@ -1363,6 +1571,7 @@
         return {
           // Returns the name of the new job; it is sent along, so that Main.py can stop it
           start() {
+            aiRunning.add(stop);
             running = Date.now() + "-" + ++jobCount;
             show(true);
             return running;
@@ -1370,17 +1579,20 @@
           isRunning: (name) => name === running,
           end(name) {
             if (name !== running) return;
+            aiRunning.delete(stop);
             running = "";
             show(false);
           },
           stop() {
             if (running) api("/api/stop?job=" + running).catch(() => {});
+            aiRunning.delete(stop);
             running = "";
             show(false);
           },
         };
       }
-      const searching = aiWork("go", "goStop"),
+      const searching = aiWork(["go", "goAI"], "goStop"),
+        matching = aiWork([], "matchStop"),
         interpreting = aiWork("aiGo", "aiGoStop"),
         asking = aiWork("aiSend", "aiStop"),
         explaining = aiWork(["whyGo", "whyLink"], "whyStop");
@@ -1393,43 +1605,223 @@
         $("note").textContent = text;
         $("note").className = bad ? "bad" : "dim";
       }
-      $("ask").onsubmit = async (e) => {
+      // ---- How much the business matches that of the base company, by Business_Match.py ----
+      // The AI needs a few seconds for each company, so this goes on in the background after a search.
+      const matchBase = () =>
+        S.base?.symbol
+          ? { symbol: S.base.symbol, name: S.base.name, industry: S.info[S.base.symbol]?.industry || "" }
+          : { symbol: S.main, name: nameOf(S.main), industry: S.info[S.main]?.industry || "" };
+      const matchKey = (s) => matchBase().symbol + " " + s;
+      const isOpen = (s) => s !== matchBase().symbol && !(matches[matchKey(s)]?.percent >= 0);
+      function compareAll() {
+        matching.stop();
+        for (const key in matches) if (matches[key].problem) delete matches[key]; // try again
+        queue = matchBase().symbol ? S.found.filter(isOpen) : [];
+        workOnQueue(queue.length);
+      }
+      function matchBar(done, total) {
+        $("matchBar").hidden = !total;
+        if (total) $("matchNote").textContent = `Comparing businesses… ${done} of ${total}`;
+      }
+      async function workOnQueue(total) {
+        if (!queue.length) return matchBar();
+        const job = matching.start();
+        while (queue.length && matching.isRunning(job)) {
+          matchBar(Math.max(0, total - queue.length), total);
+          // Everything the user starts goes first
+          if ([...aiRunning].some((x) => x !== "matchStop")) {
+            await new Promise((ready) => setTimeout(ready, 500));
+            continue;
+          }
+          const s = queue.shift();
+          if (!isOpen(s)) continue;
+          const key = matchKey(s),
+            company = { symbol: s, name: nameOf(s), industry: S.info[s]?.industry || "" };
+          let answer;
+          try {
+            answer = await api(
+              "/api/business_match?" +
+                new URLSearchParams({
+                  job,
+                  company: JSON.stringify(company),
+                  base: JSON.stringify(matchBase()),
+                }),
+            );
+          } catch (e) {
+            answer = { problem: e.message };
+          }
+          if (!matching.isRunning(job)) return;
+          matches[key] = answer;
+          if (pointed?.s === s) fillMatch();
+          // Without the AI, the others would fail too
+          if (answer.problem && /Ollama|No AI model|took too long/.test(answer.problem)) {
+            for (const other of queue) matches[matchKey(other)] = answer;
+            queue = [];
+          }
+        }
+        if (!matching.isRunning(job)) return;
+        matching.end(job);
+        matchBar();
+      }
+      // After Stop the list moves up, so a company can slip under the mouse. That doesn't count as pointing at it.
+      let stoppedAt = "";
+      const movedSinceStop = (e) => e.clientX + " " + e.clientY !== stoppedAt;
+      $("matchStop").onclick = (e) => {
+        stoppedAt = e.clientX + " " + e.clientY;
+        matching.stop();
+        queue = [];
+        matchBar();
+      };
+      function showMatch(s, row) {
+        if (s === matchBase().symbol) return;
+        pointed = { s, row };
+        fillMatch();
+        clearTimeout(hoverTimer);
+        // The company the user looks at is next. The short wait ignores a mouse that only passes by.
+        hoverTimer = setTimeout(() => {
+          if (!isOpen(s)) return;
+          delete matches[matchKey(s)];
+          queue = [s, ...queue.filter((x) => x !== s)];
+          fillMatch();
+          if (!aiRunning.has("matchStop")) workOnQueue(1);
+        }, 400);
+      }
+      function hideMatch() {
+        clearTimeout(hoverTimer);
+        pointed = null;
+        $("match").hidden = true;
+      }
+      function fillMatch() {
+        const { s, row } = pointed,
+          base = matchBase(),
+          m = matches[matchKey(s)],
+          tip = $("match");
+        if (m?.percent >= 0) {
+          const line = (title, names) =>
+            names.length ? [el("div", {}, title + ": " + names.join(", "))] : [];
+          tip.replaceChildren(
+            el("b", {
+              textContent: `About ${m.percent}% business match with ${withoutForm(base.name)}`,
+            }),
+            ...line("Both", m.both),
+            ...line("Partly", m.partly),
+            ...line("Only " + withoutForm(base.name), m.only_base),
+            ...line("Only " + shortName(s), m.only_company),
+            el("div", {
+              className: "dim",
+              textContent: m.from_wikipedia
+                ? "Estimated by the AI on your computer from Wikipedia."
+                : "Estimated by the AI on your computer from memory, because no Wikipedia article was found.",
+            }),
+          );
+        } else
+          tip.textContent = m?.problem || "Comparing the businesses with the AI… This takes a few seconds.";
+        tip.hidden = false;
+        const place = row.getBoundingClientRect(),
+          narrow = innerWidth <= 760;
+        tip.style.left =
+          Math.max(8, Math.min(narrow ? place.left : place.right + 10, innerWidth - tip.offsetWidth - 8)) +
+          "px";
+        const top = narrow ? place.bottom + 4 : place.top;
+        tip.style.top = Math.max(8, Math.min(top, innerHeight - tip.offsetHeight - 8)) + "px";
+      }
+      $("peers").addEventListener(
+        "scroll",
+        () => pointed && (pointed.row.matches(":hover, :focus-within") ? fillMatch() : hideMatch()),
+        { passive: true },
+      );
+      $("ask").onsubmit = (e) => {
         e.preventDefault();
-        if ($("go").disabled) return;
+        if (!$("go").disabled) searchCompetitors(false);
+      };
+      $("goAI").onclick = () => searchCompetitors(true);
+      // First the index lists, which are fast. The AI is only asked if they don't help, or on request.
+      async function searchCompetitors(more) {
         const request = $("want").value.trim() || $("want").placeholder,
           job = searching.start(),
-          began = Date.now();
-        const tick = () =>
-          searching.isRunning(job) &&
-          note(
-            `The AI on your computer is searching… ${Math.round((Date.now() - began) / 1000)} s. The first search takes longest.`,
-          );
+          began = Date.now(),
+          main = S.main;
+        let ai = more;
+        const tick = () => {
+          const s = Math.round((Date.now() - began) / 1000);
+          if (searching.isRunning(job))
+            note(
+              ai
+                ? `The AI on your computer is searching… ${s} s. The first search takes longest.`
+                : `Looking through the index lists… ${s} s. The first search of an industry takes longest.`,
+            );
+        };
         tick();
         const timer = setInterval(tick, 1000);
-        try {
-          const ask = new URLSearchParams({ request, job, company: S.main ? nameOf(S.main) : "" });
-          const r = await api("/api/competitors?" + ask);
-          if (!searching.isRunning(job)) return;
+        const show = (r, message) => {
           const list = r.companies.filter((x) => x.symbol !== S.main);
           list.forEach(remember);
-          S.found = list.map((x) => x.symbol);
+          const symbols = list.map((x) => x.symbol),
+            added = symbols.filter((s) => !S.found.includes(s));
+          S.found = more ? [...S.found, ...added] : symbols;
+          rankBySize();
+          const ranking = S.base?.size
+            ? ` ${S.base.name} has a market value of about ${euros(S.base.size)}. In each region, the companies closest to that come first, those without a known value last.`
+            : S.base && list.length
+              ? ` The market value of ${S.base.name} isn't available, so the list isn't ranked by size.`
+              : "";
+          note(message(more ? added : symbols) + ranking);
+          save();
+          paint();
+          compareAll();
+        };
+        try {
+          if (!ai) {
+            const company = main
+              ? { symbol: main, name: nameOf(main), industry: S.info[main]?.industry || "" }
+              : {};
+            const r = await api(
+              "/api/competitors?" + new URLSearchParams({ request, job, company: JSON.stringify(company) }),
+            );
+            if (!searching.isRunning(job)) return;
+            if (!r.use_ai) {
+              S.base = r.base;
+              show(
+                r,
+                (fresh) =>
+                  `${fresh.length} companies in the same industry as ${r.of} (${r.industry}). Tick a company to compare it.` +
+                  (r.unchecked
+                    ? ` ${r.unchecked} more couldn't be checked, because Yahoo didn't answer. Search again later.`
+                    : ""),
+              );
+              return;
+            }
+            ai = true;
+            tick();
+          }
+          const ask = { request, job, company: main ? nameOf(main) : "" };
+          if (more) ask.known = JSON.stringify(S.found.map(nameOf));
+          const base = more && S.base ? S.base : main ? { symbol: main, name: nameOf(main) } : null;
+          if (base) ask.base = base.symbol;
+          const r = await api("/api/competitors_ai?" + new URLSearchParams(ask));
+          if (!searching.isRunning(job)) return;
           const left = r.not_listed.length
             ? " Not found on a stock exchange: " + r.not_listed.join(", ") + "."
             : "";
-          note(
-            (list.length
-              ? "Tick a company to compare it. The AI can be wrong, so check the industry."
-              : "No listed company found. Try other words.") + left,
+          S.base = base && { ...base, size: r.base_size };
+          show(
+            r,
+            (fresh) =>
+              (fresh.length
+                ? (more
+                    ? `The AI added ${fresh.map(nameOf).join(", ").replace(/\.$/, "")}.`
+                    : "Tick a company to compare it.") + " The AI can be wrong, so check the industry."
+                : more
+                  ? "The AI found no further companies."
+                  : "No listed company found. Try other words.") + left,
           );
-          save();
-          paint();
         } catch (e) {
           if (searching.isRunning(job)) note(e.message, true);
         } finally {
           clearInterval(timer);
           searching.end(job);
         }
-      };
+      }
       $("want").onkeydown = (e) => {
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
@@ -2693,6 +3085,28 @@
             together: "Return on equity: a high price-to-book is justified only by a high return on equity.",
           },
         ],
+        [
+          "ptbv",
+          "Price-to-tangible-book",
+          "Like price-to-book, but without goodwill, brands and software",
+          "x",
+          {
+            top: "Market value",
+            bottom: "Tangible equity",
+            parts: ["market_value", "tangible_equity"],
+            terms: {
+              "Tangible equity":
+                "Equity minus everything you can't touch or sell separately, such as goodwill.",
+              Goodwill: "What the company paid for takeovers beyond the value of what it got.",
+            },
+            read: "It asks what you pay for the part of the equity that would really be there in a crisis. It is mostly used for banks and insurers.",
+            guide:
+              "For banks and insurers: below 1 is low, 1 to 2.5 middle, above 3 high. For other companies it says little.",
+            watch:
+              "Companies that grew through takeovers often have negative tangible equity. That alone isn't a danger sign.",
+            together: "Price-to-book: a big gap between the two means a lot of goodwill in the accounts.",
+          },
+        ],
         ["Is it a good business?"],
         [
           "margin",
@@ -2825,7 +3239,7 @@
           {
             top: "EBIT",
             bottom: "Interest paid on debt",
-            parts: ["ebit", "interest"],
+            parts: ["before_interest", "interest"],
             terms: { EBIT: "Earnings before interest and taxes: the profit from which interest is paid." },
             read: "At 10, the company earns ten times what it needs for interest, so profit could fall by 90% before it became tight. At 1, all profit goes to the lenders.",
             guide: "Below 2: risky. 3 to 8: acceptable. Above 10: safe.",
@@ -2845,8 +3259,30 @@
             terms: { Equity: "The owners' money. It takes the first losses, so it protects the lenders." },
             read: "At 0.5, there is 0.50 of borrowed money for every 1 of the owners' money. Like buying a house: the bigger the loan compared with your own savings, the more you win if things go well, and the more you lose if they don't.",
             guide: "Below 0.5: cautious. 0.5 to 1.5: normal. Above 2: high.",
-            watch: "Share buybacks reduce equity, so even healthy companies can show a very high value.",
+            watch:
+              "Share buybacks reduce equity, so even healthy companies can show a very high value. For insurers, the debt can include deposits at their own bank, so compare with care.",
             together: "Net debt / EBITDA, which buybacks don't distort in this way.",
+          },
+        ],
+        [
+          "equity_ratio",
+          "Equity ratio",
+          "The owners' money as a share of everything the company owns",
+          "%",
+          {
+            top: "Equity",
+            bottom: "Total assets",
+            parts: ["equity", "assets"],
+            terms: {
+              "Total assets":
+                "Everything the company owns: buildings, machines, investments, cash and money owed to it.",
+            },
+            read: "At 30%, 30 of every 100 the company owns are paid for by its owners, and 70 by others. The owners' part absorbs losses first, so it is the safety cushion.",
+            guide:
+              "Industrial companies: below 20% is thin, above 40% comfortable. Banks and insurers: about 4 to 12% is normal, so compare them only with each other.",
+            watch:
+              "Life insurers hold huge savings for their customers, so their ratio is lower than that of car or property insurers, without being less safe.",
+            together: "Return on equity: with a thin cushion, a high return is easier to reach but riskier.",
           },
         ],
         ["What do shareholders get?"],
@@ -2887,6 +3323,25 @@
           },
         ],
         [
+          "total_yield",
+          "Dividends plus buybacks",
+          "All money returned to shareholders in a year, as a share of the price",
+          "%",
+          {
+            top: "Dividends + share buybacks",
+            bottom: "Market value",
+            parts: ["payouts", "market_value"],
+            terms: {
+              "Share buyback": "The company buys its own shares and usually cancels them.",
+            },
+            read: "Some companies return more through buybacks than through dividends. This adds both, so you can compare them fairly.",
+            guide: "Below 2%: low. 3 to 6%: middle. Above 8%: high, so check whether it can last.",
+            watch:
+              "Buybacks change a lot from year to year. A one-off sale of a business can make a single year look very generous.",
+            together: "Change in number of shares: it shows whether the buybacks really reduced the shares.",
+          },
+        ],
+        [
           "shares",
           "Change in number of shares",
           "Average change per year",
@@ -2924,8 +3379,9 @@
           : unit === "%"
             ? fmt(x * 100, 1) + "%"
             : fmt(x, Math.abs(x) < 10 ? 2 : 1);
-      const shortName = (s) =>
-        nameOf(s).replace(
+      const shortName = (s) => withoutForm(nameOf(s));
+      const withoutForm = (name) =>
+        name.replace(
           /[\s,]+(plc|SE|AG|SA|S\.A\.|N\.V\.|NV|Inc\.?|Corp\.?|Corporation|Company|Ltd\.?|Limited|Aktiengesellschaft|Co\.|& Co\.?|KGaA|S\.p\.A\.)(?=$|[\s,])/gi,
           "",
         );
@@ -2935,7 +3391,11 @@
         const bad = [];
         await Promise.all(
           on.map(async (s) => {
-            const ask = new URLSearchParams({ symbol: s, industry: S.info[s]?.industry || "" });
+            const ask = new URLSearchParams({
+              symbol: s,
+              industry: S.info[s]?.industry || "",
+              name: nameOf(s),
+            });
             try {
               accounts[s] ??= await api("/api/fundamentals?" + ask);
             } catch (e) {
@@ -2965,6 +3425,120 @@
         drawBars(on);
         drawTrend(on);
         drawMap(on);
+        checkNumbers(on);
+      }
+      // ---- Yahoo's numbers compared with official filings, by Official_Reports.py ----
+      const checks = {}; // symbol -> answer, or { problem }
+      async function checkNumbers(on) {
+        showChecks(on);
+        for (const s of on) {
+          if (checks[s]) continue;
+          checks[s] = { state: "loading" };
+          showChecks(lastFund);
+          try {
+            checks[s] = await api("/api/cross_check?" + new URLSearchParams({ symbol: s, name: nameOf(s) }));
+          } catch (e) {
+            checks[s] = { state: "failed", problem: e.message };
+          }
+          showChecks(lastFund);
+        }
+      }
+      const openChecks = new Set();
+      function showChecks(on) {
+        const known = on.filter((s) => checks[s]);
+        if (known.some((s) => checks[s].problem === "no contact")) {
+          $("checkBox").replaceChildren(
+            el("h2", { textContent: "Do Yahoo's numbers agree with official filings?" }),
+            el("p", {
+              className: "dim",
+              textContent:
+                "Not checked. The US regulator SEC only answers programs that name an email address. Set the Windows environment variable SEC_CONTACT to yours and restart the program.",
+            }),
+          );
+          return;
+        }
+        const line = (s) => {
+          const c = checks[s],
+            name = el("strong", { textContent: shortName(s) + ": " });
+          if (c.state === "loading") return el("p", {}, name, "checking…");
+          if (c.state === "failed") return el("p", {}, name, "not checked. " + c.problem);
+          if (c.state === "missing")
+            return el(
+              "p",
+              {},
+              name,
+              "not checked, because this company has no accounts in the US database. ",
+              el("a", {
+                href:
+                  "https://www.google.com/search?" +
+                  new URLSearchParams({ q: `${shortName(s)} annual report profit before tax total assets` }),
+                target: "_blank",
+                rel: "noopener",
+                textContent: "Look for the annual report",
+              }),
+            );
+          const same = c.rows.filter((r) => r.result === "same").length,
+            odd = c.rows.filter((r) => r.result === "different").length;
+          const box = el(
+            "details",
+            { open: openChecks.has(s) },
+            el(
+              "summary",
+              {},
+              name,
+              `${same} of ${c.rows.length} numbers agree` +
+                (odd ? `, ${odd} ${odd > 1 ? "differ" : "differs"} by more than 5%` : ""),
+            ),
+            el(
+              "table",
+              {},
+              el(
+                "thead",
+                {},
+                el(
+                  "tr",
+                  {},
+                  ...["Number", "Year to", "Yahoo", "Official filing", "Difference"].map((t) =>
+                    el("th", { textContent: t }),
+                  ),
+                ),
+              ),
+              el(
+                "tbody",
+                {},
+                ...c.rows.map((r) =>
+                  el(
+                    "tr",
+                    { className: r.result },
+                    el("td", { textContent: r.title }),
+                    el("td", { textContent: niceDate(r.date) }),
+                    el("td", { textContent: amount(r.yahoo) }),
+                    el("td", { textContent: amount(r.official) }),
+                    el("td", {
+                      textContent: r.result === "same" ? "✓ agrees" : fmt(r.gap * 100, 1) + "%",
+                    }),
+                  ),
+                ),
+              ),
+            ),
+            el(
+              "p",
+              { className: "dim" },
+              `All amounts in ${c.currency}. A difference isn't always a mistake: Yahoo sorts some items differently, for example leases or discontinued businesses. `,
+              el("a", { href: c.url, target: "_blank", rel: "noopener", textContent: "Filings at the SEC" }),
+            ),
+          );
+          box.ontoggle = () => openChecks[box.open ? "add" : "delete"](s);
+          return box;
+        };
+        $("checkBox").replaceChildren(
+          ...(known.length
+            ? [
+                el("h2", { textContent: "Do Yahoo's numbers agree with official filings?" }),
+                ...known.map(line),
+              ]
+            : []),
+        );
       }
       let lastFund = [];
       const aiTexts = {}; // finished interpretations, by companies
@@ -2986,6 +3560,9 @@
         debt_equity: /debt.to.equity|\bd\s*\/\s*e\b/i,
         dividend_yield: /dividend/i,
         payout: /pay ?out/i,
+        ptbv: /tangible|goodwill/i,
+        equity_ratio: /equity ratio|cushion|total assets/i,
+        total_yield: /buy ?back|returned to shareholders/i,
         shares: /buy ?back|number of shares/i,
       };
       // The explanation of a figure as text, with the calculation for each company
@@ -3220,7 +3797,8 @@
           );
         else equation.append(fraction(info.top, info.bottom));
         const examples = on.map((s) => {
-          const { now, parts, currency } = accounts[s],
+          const { parts, currency } = accounts[s],
+            now = { ...accounts[s].now, ...accounts[s].rough },
             [a, b] = info.parts.map((k) => parts[k]),
             result = el("b", { textContent: show(now[key], unit) });
           const line = el("div", { className: "eq" }, swatch(s), " " + shortName(s) + ": ");
@@ -3252,7 +3830,11 @@
               part("With your companies", ...examples),
               part("What it means", text(info.read)),
               part("Rough guide", text(info.guide)),
-              part("Watch out", text(info.watch)),
+              part(
+                "Watch out",
+                text(info.watch),
+                ...(on.some((s) => key in accounts[s].rough) ? [text(ROUGH_NOTE)] : []),
+              ),
               part(
                 "Look at it together with",
                 text(info.together),
@@ -3271,8 +3853,194 @@
           ),
         );
       }
+      const ROUGH_NOTE =
+        "For banks and insurers this is only a rough value. Much of their cash and debt comes from customers, so cash flow, debt and operating profit don't mean the same as in other companies. The AI leaves these values out.";
+      // ---- Solvency and combined ratio, by Insurance_Figures.py ----
+      const INSURANCE = [
+        {
+          key: "solvency",
+          name: "Solvency ratio",
+          help: "Capital the insurer has, compared with what the law demands",
+          equation: ["Available capital", "Capital required by law"],
+          parts: [
+            [
+              "What it means",
+              "At 200%, the insurer has twice the capital it must hold to survive a very bad year, one that happens about once in 200 years. It is the most important safety figure of an insurer.",
+            ],
+            [
+              "Rough guide",
+              "Below 100%: the regulator steps in. 100 to 150%: thin. 180 to 250%: normal for large insurers. Above 250%: very strong, or money that could be returned to shareholders.",
+            ],
+            [
+              "Watch out",
+              "Swiss insurers use the Swiss Solvency Test, which counts differently, so don't compare it directly with Solvency II. US insurers follow other rules and usually publish no comparable ratio. Interest rates can move it by several points in a quarter.",
+            ],
+          ],
+        },
+        {
+          key: "combined",
+          name: "Combined ratio",
+          help: "Claims and costs for every 100 of premiums, without life insurance",
+          equation: ["Claims + costs", "Premiums"],
+          parts: [
+            [
+              "What it means",
+              "At 93%, the insurer pays 93 for claims and costs out of every 100 in premiums and keeps 7, before income from investments. Above 100%, it loses money on the insurance itself.",
+            ],
+            [
+              "Rough guide",
+              "Below 90%: very good. 90 to 96%: good. 97 to 100%: thin. Reinsurers swing more: well below 85% in quiet years, above 100% after big disasters.",
+            ],
+            [
+              "Watch out",
+              "Companies count differently, for example with or without discounting future claims, and some include only part of their business. Compare the period and the business named under each value. It says nothing about life insurance.",
+            ],
+          ],
+        },
+      ];
+      function insuranceRows(on) {
+        if (!on.some((s) => accounts[s].insurance)) return [];
+        const cell = (s, key) => {
+          const all = accounts[s].insurance,
+            x = all?.[key];
+          if (!x) return el("td", { className: "none", textContent: all ? "no data" : "not used" });
+          const about =
+            key === "solvency"
+              ? [x.rule, niceDate(x.date) + (x.old ? " (old, please update)" : "")]
+              : [x.period, x.business];
+          return el(
+            "td",
+            {},
+            +x.value.toFixed(1) + "%",
+            ...about.filter(Boolean).map((t) => el("small", { textContent: t })),
+            ...(/^https?:/.test(x.source)
+              ? [
+                  el(
+                    "small",
+                    {},
+                    el("a", { href: x.source, target: "_blank", rel: "noopener", textContent: "Source" }),
+                  ),
+                ]
+              : []),
+          );
+        };
+        return [
+          el(
+            "tr",
+            { className: "group" },
+            el("td", { textContent: "For insurers, from company reports", colSpan: on.length + 1 }),
+          ),
+          ...INSURANCE.flatMap(({ key, name, help, equation, parts }) => [
+            row(
+              key,
+              el(
+                "tr",
+                {},
+                el(
+                  "td",
+                  {},
+                  name,
+                  el("small", { textContent: help }),
+                  el("button", {
+                    className: "how",
+                    textContent: (openRows.has(key) ? "▾" : "▸") + " Explain",
+                    ariaExpanded: openRows.has(key),
+                    onclick: () => {
+                      if (!openRows.delete(key)) openRows.add(key);
+                      drawTable(on);
+                      $("fTable").querySelector(`[data-row="${key}"] .how`).focus();
+                    },
+                  }),
+                ),
+                ...on.map((s) => cell(s, key)),
+              ),
+            ),
+            ...(openRows.has(key)
+              ? [
+                  el(
+                    "tr",
+                    { className: "more" },
+                    el(
+                      "td",
+                      { colSpan: on.length + 1 },
+                      el(
+                        "div",
+                        { className: "explain" },
+                        el(
+                          "div",
+                          {},
+                          el("h4", { textContent: "Equation" }),
+                          el(
+                            "div",
+                            { className: "eq" },
+                            el("b", { textContent: name }),
+                            " = ",
+                            fraction(...equation),
+                          ),
+                        ),
+                        ...parts.map(([title, text]) =>
+                          el("div", {}, el("h4", { textContent: title }), el("p", { textContent: text })),
+                        ),
+                      ),
+                    ),
+                  ),
+                ]
+              : []),
+          ]),
+        ];
+      }
+      function insuranceForm(on) {
+        const insurers = on.filter((s) => accounts[s].insurance),
+          form = $("insForm");
+        $("insEdit").hidden = !insurers.length;
+        if (!insurers.length) return;
+        const chosen = insurers.includes(form.symbol.value) ? form.symbol.value : insurers[0];
+        form.symbol.replaceChildren(
+          ...insurers.map((s) => el("option", { value: s, textContent: shortName(s) })),
+        );
+        form.symbol.value = chosen;
+        fillInsurance();
+      }
+      function fillInsurance() {
+        const form = $("insForm"),
+          { solvency, combined } = accounts[form.symbol.value].insurance;
+        form.solvency.value = solvency?.value ?? "";
+        form.rule.value = solvency?.rule || "Solvency II";
+        form.date.value = solvency?.date || "";
+        form.combined.value = combined?.value ?? "";
+        form.period.value = combined?.period || "";
+        form.source.value = "";
+        $("insNote").textContent = "";
+      }
+      $("insForm").symbol.onchange = fillInsurance;
+      async function saveInsurance(empty) {
+        const form = $("insForm"),
+          s = form.symbol.value,
+          entry = empty ? { symbol: s } : Object.fromEntries(new FormData(form));
+        try {
+          const answer = await fetch("/api/insurance_figures", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(entry),
+          });
+          const saved = await answer.json();
+          if (!answer.ok) throw new Error(saved.error);
+          accounts[s].insurance = saved;
+          for (const id in aiTexts) if (id.split(",").includes(s)) delete aiTexts[id]; // written with the old figures
+          drawFundamentals(lastFund);
+          $("insNote").textContent = empty ? "Your figures were removed." : "Saved.";
+        } catch (e) {
+          $("insNote").textContent = e.message;
+        }
+      }
+      $("insForm").onsubmit = (e) => {
+        e.preventDefault();
+        saveInsurance(false);
+      };
+      $("insReset").onclick = () => saveInsurance(true);
       function drawTable(on) {
         lastFund = on;
+        insuranceForm(on);
         const head = el(
           "tr",
           {},
@@ -3304,6 +4072,14 @@
                       }),
                     ),
                     ...on.map((s) => {
+                      const rough = accounts[s].rough[key];
+                      if (key in accounts[s].rough)
+                        return el(
+                          "td",
+                          { className: "none", title: ROUGH_NOTE },
+                          show(rough, unit),
+                          ...(isNumber(rough) ? [el("small", { textContent: "rough" })] : []),
+                        );
                       const x = accounts[s].now[key];
                       return el("td", { textContent: show(x, unit), className: isNumber(x) ? "" : "none" });
                     }),
@@ -3324,7 +4100,9 @@
             }),
           ),
         );
-        $("fTable").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows, dates)));
+        $("fTable").replaceChildren(
+          el("table", {}, el("thead", {}, head), el("tbody", {}, ...rows, ...insuranceRows(on), dates)),
+        );
         $("fNotes").replaceChildren(
           ...on.flatMap((s) =>
             accounts[s].notes.map((n) => el("p", {}, el("strong", { textContent: shortName(s) + ": " }), n)),
@@ -3335,13 +4113,14 @@
         $("fBars").replaceChildren(
           ...BARS.map((key) => {
             const [, name, help, unit] = figure(key);
-            const values = on.map((s) => accounts[s].now[key]);
+            const values = on.map((s) => valueNow(s, key)),
+              isRough = on.map((s) => key in accounts[s].rough && isNumber(accounts[s].rough[key]));
             const nums = values.filter(isNumber);
             const lo = Math.min(0, ...nums),
               size = Math.max(0, ...nums) - lo || 1;
             return el(
               "section",
-              {},
+              { className: nums.length ? "" : "empty" },
               el("h3", { textContent: name }),
               el("small", { textContent: help }),
               ...on.map((s, i) => {
@@ -3350,19 +4129,24 @@
                 if (isNumber(x)) {
                   const fill = el("i");
                   fill.style.cssText = `left:${((Math.min(x, 0) - lo) / size) * 100}%;width:${(Math.abs(x) / size) * 100}%;background:${colour(s)}`;
+                  if (isRough[i]) fill.className = "rough";
                   bar.append(fill);
                 }
                 return el(
                   "div",
-                  { className: "bar", title: nameOf(s) + ": " + show(x, unit) },
+                  {
+                    className: "bar",
+                    title: nameOf(s) + ": " + show(x, unit) + (isRough[i] ? ". " + ROUGH_NOTE : ""),
+                  },
                   el("span", { textContent: shortName(s) }),
                   bar,
-                  el("b", { textContent: show(x, unit) }),
+                  el("b", { textContent: (isRough[i] ? "≈ " : "") + show(x, unit) }),
                 );
               }),
             );
           }),
         );
+        $("fBarsNote").hidden = !BARS.some((key) => on.some((s) => isNumber(accounts[s].rough[key])));
       }
       // Round steps for an axis from lo to hi
       function steps(lo, hi, count = 5) {
@@ -3375,26 +4159,52 @@
       }
       const axisText = (x, unit) => (unit === "%" ? +(x * 100).toFixed(1) + "%" : +x.toFixed(2) + "");
       const withTitle = (node, text) => (node.append(sv("title", {}, text)), node);
+      // The value of today or of a year. Banks and insurers have rough values for some figures.
+      const valueNow = (s, key) => valueOf(accounts[s], accounts[s].now, key);
+      const valueOf = (a, from, key) =>
+        key in a.rough ? (from === a.now ? a.rough : from.rough)[key] : from[key];
+      function trendPoints(s, key) {
+        const a = accounts[s],
+          pts = a.years.map((y) => ({
+            d: Date.parse(y.date) / DAY,
+            v: valueOf(a, y, key),
+            label: niceDate(y.date),
+          }));
+        // Growth figures compare whole years, so they have no value for today
+        if (!["revenue_growth", "eps_growth", "shares"].includes(key))
+          pts.push({ d: Date.now() / DAY, v: valueNow(s, key), label: "today" });
+        return pts.filter((p) => isNumber(p.v));
+      }
+      // Figures without a value for any of the companies can't be chosen
+      let wanted = ""; // the figure the user chose, also while it has no values
+      function updatePick(on) {
+        const pick = $("fPick");
+        for (const o of pick.options) {
+          const empty = !on.some((s) => trendPoints(s, o.value).length);
+          o.disabled = empty;
+          o.textContent = figure(o.value)[1] + (empty ? " (no data)" : "");
+        }
+        const usable = [...pick.options].filter((o) => !o.disabled);
+        pick.disabled = !usable.length;
+        pick.value = (usable.find((o) => o.value === wanted) || usable[0] || pick.options[0]).value;
+      }
       function drawTrend(on) {
+        updatePick(on);
         const g = $("fTrend"),
           key = $("fPick").value,
           [, name, help, unit, info] = figure(key),
           W = g.clientWidth,
           H = g.clientHeight;
-        $("fHelp").textContent = help + ". " + info.guide;
+        const lines = on.map((s) => ({ s, pts: trendPoints(s, key) })).filter((x) => x.pts.length),
+          missing = on.filter((s) => !lines.some((x) => x.s === s));
+        $("fHelp").textContent =
+          help +
+          ". " +
+          info.guide +
+          (lines.some((x) => key in accounts[x.s].rough) ? " Dashed line: " + ROUGH_NOTE : "") +
+          (missing.length ? " No data: " + missing.map((s) => shortName(s)).join(", ") + "." : "");
         g.replaceChildren();
         if (W < 80) return;
-        const today = Date.now() / DAY;
-        const lines = on
-          .map((s) => {
-            const a = accounts[s],
-              pts = a.years.map((y) => ({ d: Date.parse(y.date) / DAY, v: y[key], label: niceDate(y.date) }));
-            // Growth figures compare whole years, so they have no value for today
-            if (!["revenue_growth", "eps_growth", "shares"].includes(key))
-              pts.push({ d: today, v: a.now[key], label: "today" });
-            return { s, pts: pts.filter((p) => isNumber(p.v)) };
-          })
-          .filter((x) => x.pts.length);
         if (!lines.length) {
           g.append(sv("text", { x: 8, y: 30 }, "No values for this figure."));
           return;
@@ -3440,6 +4250,7 @@
               fill: "none",
               stroke: colour(s),
               "stroke-width": 2,
+              "stroke-dasharray": key in accounts[s].rough ? "6 5" : "none",
             }),
           );
           for (const p of pts)
@@ -3532,7 +4343,10 @@
       }
       for (const [key, name] of FIGURES)
         if (name) $("fPick").append(el("option", { value: key, textContent: name }));
-      $("fPick").onchange = () => drawTrend(lastFund);
+      $("fPick").onchange = () => {
+        wanted = $("fPick").value;
+        drawTrend(lastFund);
+      };
       const fro = new ResizeObserver(() => {
         if (S.view !== "fund" || !lastFund.length) return;
         drawTrend(lastFund);

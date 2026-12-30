@@ -1,6 +1,7 @@
 """Finds out which companies belong to a stock market index, from the member lists in Wikipedia.
 
 find_largest(company)            returns the largest index that contains the company
+get_companies(index)             returns all members as [{"symbol", "name", "group"}]
 find_members(index, companies)   returns {"in": [symbols], "out": [symbols], "date": ..., "problem": ...}
 
 companies = [{"symbol": ..., "name": ...}, ...]
@@ -50,7 +51,7 @@ HOME = {ending: index for index, endings in HOME_ENDINGS.items() for ending in e
 EXCHANGES = {
     **dict.fromkeys(GERMAN, "frankfurt|xetra|deutsche b"), "L": "london", "PA": "xpar", "AS": "xams", "BR": "xbru",
     "MI": "italiana|milan", "MC": "madrid|bolsa", "SW": "swiss|six", "VI": "vienna|wiener", "ST": "stockholm",
-    "CO": "copenhagen", "HE": "helsinki", "OL": "xosl", "IR": "xmsm|xdub", "LS": "xlis", "WA": "warsaw",
+    "CO": "copenhagen", "HE": "helsinki", "OL": "xosl", "IR": "xmsm|xdub", "LS": "xlis", "WA": "warsaw", "AT": "athens",
 }
 
 HEADING = re.compile(r"^(==+)\s*(.*?)\s*\1\s*$", re.M)
@@ -82,6 +83,57 @@ def find_largest(company):
     return home or ("STOXX Europe 600" if ending in EXCHANGES else ""), False, sure
 
 
+def get_companies(index):
+    """Return the members with their Yahoo symbol and the industry group named in the list.
+
+    Only for the STOXX Europe 600, the S&P 500 and the Nikkei 225. Empty if Wikipedia can't be reached.
+    """
+    try:
+        rows, _ = _member_list(index)
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+    read = {"STOXX Europe 600": _read_stoxx, "S&P 500": _read_sp500, "Nikkei 225": _read_nikkei}[index]
+    return [company for company in map(read, rows) if company]
+
+
+def _read_stoxx(row):
+    cells = _cells(row["text"])
+    if len(cells) < 6:
+        return None
+    rest = row["text"].split("||", 1)[1]
+    ending = next((e for e, pattern in EXCHANGES.items() if re.search(pattern, rest, re.I)), None)
+    symbol = _yahoo_symbol(cells[1])
+    return {"symbol": symbol + "." + ending, "name": cells[0], "group": cells[-1]} if ending and symbol else None
+
+
+def _read_sp500(row):
+    symbol = re.search(r"\{\{[^{}|]*\|\s*([A-Z][A-Z.]*)", row["text"])
+    cells = _cells(row["text"])
+    if not symbol or len(cells) < 3:
+        return None
+    return {"symbol": _yahoo_symbol(symbol.group(1)), "name": cells[0], "group": cells[2]}
+
+
+def _read_nikkei(row):
+    symbol = re.search(r"\{\{tyo\d?\|(\w+)", row["text"], re.I)
+    return {"symbol": symbol.group(1) + ".T", "name": _cells(row["text"])[0], "group": row["group"]} if symbol else None
+
+
+def _cells(line):
+    """The readable text of each cell. Cells with only a template, such as a symbol, are left out."""
+    text = re.sub(r"\{\{flag\|([^{}]*)\}\}", r"\1", line)
+    text = re.sub(r"\{\{[^{}]*\}\}", "", text)
+    text = re.sub(r"\[\[(?:[^\[\]|]*\|)?([^\[\]]*)\]\]", r"\1", text)
+    text = re.sub(r"\[https?://\S+ ([^\]]*)\]", r"\1", text)
+    cells = [re.sub(r"\s+", " ", cell).strip(" |*}") for cell in re.split(r"\|\||\n\|", "\n" + text)]
+    return [cell for cell in cells if cell]
+
+
+def _yahoo_symbol(symbol):
+    """VOLV B becomes VOLV-B, BT.A becomes BT-A, and AV. becomes AV."""
+    return re.sub(r"[ .]+", "-", symbol.strip(" ."))
+
+
 def find_members(index, companies):
     result = {"in": [], "out": [], "date": "", "problem": ""}
     if index in ALL_COMPANIES:
@@ -99,7 +151,7 @@ def find_members(index, companies):
     if not complete:
         result["problem"] = "The member list in Wikipedia couldn't be read completely."
     for company in companies:
-        name = _plain_name(company["symbol"], company["name"])
+        name = plain_name(company["symbol"], company["name"])
         answers = [_is_company(row, company, name, index) for row in rows]
         if True in answers and _is_elsewhere(company, index):
             answers = []
@@ -176,8 +228,18 @@ def _read_list(text):
     if table >= 0:
         lines = re.split(r"^\|-.*$", section[table:], flags=re.M)[1:]
     else:
-        lines = [line for line in section.splitlines() if line.startswith("*")]
+        lines, groups, group = [], [], ""
+        for line in section.splitlines():
+            heading = HEADING.match(line)
+            if heading:
+                group = heading.group(2)
+            elif line.startswith("*"):
+                lines.append(line)
+                groups.append(group)
     rows = [row for row in map(_read_row, lines) if row]
+    if table < 0:  # a list with headings for the industries
+        for row, group in zip(rows, groups):
+            row["group"] = group
     return rows, _newest_date(intro)
 
 
@@ -193,7 +255,7 @@ def _member_section(text):
             inside = bool(MEMBERS.search(title)) and not NOT_CURRENT.search(title)
         if inside and not (level > 2 and NOT_CURRENT.search(title)):
             end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
-            kept.append(text[heading.end():end])
+            kept.append(text[heading.start():end])
     return "\n".join(kept)
 
 
@@ -215,7 +277,7 @@ def _read_row(line):
         if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 .&-]{0,14}", candidate):
             symbols.add(_key(candidate))
             symbols.add(_key(re.sub(r"\.[A-Z]{1,2}$", "", candidate)))  # ADS.DE -> ADS
-    names = {_plain_name("", name) for link in links[:2] for name in link if name}
+    names = {plain_name("", name) for link in links[:2] for name in link if name}
     return {"symbols": symbols, "names": names, "text": line}
 
 
@@ -225,7 +287,7 @@ def _key(symbol):
     return key.lstrip("0") if key.isdigit() else key
 
 
-def _plain_name(symbol, name):
+def plain_name(symbol, name):
     """Nestlé S.A. -> nestle"""
     name = re.sub(r"\b(?:[A-Za-z]\.){2,}", lambda form: form.group().replace(".", ""), name)
     name = unicodedata.normalize("NFKD", News_Search.search_term(symbol, name))

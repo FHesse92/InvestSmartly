@@ -5,6 +5,9 @@ get_financials(symbol)      numbers from annual and quarterly reports
 get_euro_rate(currency)     daily exchange rate, e.g. "USD" = dollars per euro
 search_companies(text)      companies matching a name
 find_company(name, ticker)  the main listing of one company, or None
+get_company(symbol)         name, exchange and industry of one share
+get_latest_prices(symbols)  latest price of many shares at once
+get_share_count(symbol)     number of shares of a company
 
 Yahoo's data feed is unofficial and can change. If it does, only this file
 needs fixing.
@@ -13,6 +16,7 @@ import json
 import re
 import time
 import unicodedata
+from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -21,6 +25,7 @@ BASE_URL = "https://query1.finance.yahoo.com"
 TIMEOUT_SECONDS = 25
 CACHE_SECONDS = 30 * 60  # answers are reused for this long
 SECONDS_PER_DAY = 86400
+PRICES_AT_ONCE = 20  # Yahoo refuses more
 
 # Some exchanges quote in hundredths of a currency, e.g. London in pence
 SMALL_UNITS = {"GBp": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
@@ -38,12 +43,20 @@ FILLER_WORDS = set("""the and of co company corp corporation inc incorporated lt
 
 # Items of the accounts. Flows add up over a period, balances are counted on one day.
 FLOWS = (
-    "OperatingRevenue", "OperatingIncome", "EBIT", "ReconciledDepreciation", "InterestExpense",
-    "NetIncomeCommonStockholders", "FreeCashFlow", "CashDividendsPaid", "TaxRateForCalcs")
+    "OperatingRevenue", "OperatingIncome", "EBIT", "ReconciledDepreciation", "InterestExpense", "PretaxIncome",
+    "NetIncomeCommonStockholders", "FreeCashFlow", "CashDividendsPaid",
+    "RepurchaseOfCapitalStock", "TaxRateForCalcs")
 BALANCES = (
-    "TotalDebt", "CashAndCashEquivalents", "StockholdersEquity", "InvestedCapital", "OrdinarySharesNumber")
+    "TotalDebt", "CashAndCashEquivalents", "StockholdersEquity", "InvestedCapital", "OrdinarySharesNumber",
+    "TotalAssets", "TangibleBookValue")
 
 _cache = {}
+
+KNOWN_FILE = Path(__file__).with_name("Known_Companies.json")
+COMPANY_SECONDS = 90 * SECONDS_PER_DAY
+SHARES_SECONDS = 14 * SECONDS_PER_DAY
+_known = {}  # "company ALV.DE" or "shares ALV.DE" -> {"time": ..., "value": ...}
+_new_entries = []
 
 
 class YahooError(Exception):
@@ -154,13 +167,86 @@ def search_companies(text):
     ]
 
 
+def get_company(symbol):
+    """Return name, exchange and industry of a share, or None if Yahoo doesn't know the symbol."""
+    return _remembered("company " + symbol, COMPANY_SECONDS, lambda: next(
+        (match for match in search_companies(symbol) if match["symbol"] == symbol), None))
+
+
+def get_share_count(symbol):
+    """Return the latest number of shares and the currency of the accounts, or None."""
+    def ask():
+        end = int(time.time() // CACHE_SECONDS + 1) * CACHE_SECONDS
+        answer = _call("/ws/fundamentals-timeseries/v1/finance/timeseries/" + quote(symbol), symbol=symbol,
+                       type="quarterlyOrdinarySharesNumber,annualOrdinarySharesNumber",
+                       period1=end - 3 * 365 * SECONDS_PER_DAY, period2=end)
+        counts = []
+        for series in (answer.get("timeseries") or {}).get("result") or []:
+            name = (series.get("meta") or {}).get("type", [""])[0]
+            for entry in series.get(name) or []:
+                value = ((entry or {}).get("reportedValue") or {}).get("raw")
+                if value:
+                    counts.append((entry["asOfDate"], value, entry.get("currencyCode")))
+        return max(counts)[1:] if counts else None
+    return _remembered("shares " + symbol, SHARES_SECONDS, ask)
+
+
+def get_latest_prices(symbols):
+    """Return {symbol: (price, currency)}. Symbols that Yahoo doesn't answer for are missing."""
+    prices = {}
+    for start in range(0, len(symbols), PRICES_AT_ONCE):
+        try:
+            answer = _call("/v7/finance/spark", symbols=",".join(symbols[start:start + PRICES_AT_ONCE]),
+                           range="1d", interval="1d")
+        except YahooError:
+            continue
+        for result in (answer.get("spark") or {}).get("result") or []:
+            info = ((result.get("response") or [{}])[0] or {}).get("meta") or {}
+            price, currency = info.get("regularMarketPrice"), info.get("currency")
+            if price and currency:
+                small = currency in SMALL_UNITS
+                prices[result["symbol"]] = (price / 100 if small else price, SMALL_UNITS.get(currency, currency))
+    return prices
+
+
+def _remembered(key, seconds, ask):
+    """Answers that hardly ever change are kept in Known_Companies.json."""
+    if not _known:
+        _load_known_companies()
+    entry = _known.get(key)
+    if not entry or time.time() - entry["time"] > seconds:
+        entry = _known[key] = {"time": time.time(), "value": ask()}
+        _new_entries.append(key)
+    return entry["value"]
+
+
+def _load_known_companies():
+    try:
+        with open(KNOWN_FILE, encoding="utf-8") as file:
+            _known.update({key: entry for key, entry in json.load(file).items() if entry["time"] and entry["value"]})
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # the file is only a memory: without it, Yahoo is asked again
+
+
+def save_known_companies():
+    if not _new_entries:
+        return
+    _new_entries.clear()
+    try:
+        with open(KNOWN_FILE, "w", encoding="utf-8") as file:
+            json.dump({key: entry for key, entry in list(_known.items()) if entry["value"]},
+                      file, ensure_ascii=False)
+    except OSError:
+        pass
+
+
 def find_company(name, ticker=""):
     """Return the main listing of a company, or None if it isn't listed.
 
     The name decides. The ticker only helps when the name leads to a minor
     exchange or to nothing, and is checked against the name.
     """
-    words = _key_words(name)
+    words = key_words(name)
     try:
         by_name = [m for m in search_companies(name) if _same_company(words, m)]
         if not by_name and words:
@@ -179,7 +265,7 @@ def find_company(name, ticker=""):
         return None
 
 
-def _key_words(name):
+def key_words(name):
     """Split a name into lower-case words without accents and legal forms."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     words = re.findall(r"[a-z0-9]+", plain.replace(".", "").replace("'", ""))
@@ -192,7 +278,7 @@ def _same_company(words, match):
         return False
     if len(words) == 1 and match["symbol"].split(".")[0].lower() == words[0]:
         return True  # short names such as BMW
-    found = _key_words(match["name"])
+    found = key_words(match["name"])
     return words[0] in found and sum(word in found for word in words) / len(words) > 0.6
 
 

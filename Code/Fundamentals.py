@@ -2,6 +2,8 @@
 
 get_fundamentals(symbol, industry)   key figures now, the amounts behind them ("parts"),
                                      and key figures for each past year
+                                     for banks and insurers also "rough" (figures that say
+                                     little for them), for insurers "insurance" (solvency and combined ratio)
 get_price_drivers(symbol, industry, start, end)
                                      how much of a price change came from profit and
                                      how much from the valuation (P/E)
@@ -15,6 +17,7 @@ pe               market value / profit
 ev_ebit          (market value + net debt) / operating profit before interest and tax
 fcf_yield        free cash flow / market value
 pb               market value / equity
+ptbv             market value / equity without goodwill and other intangible assets
 margin           operating profit / revenue
 roic             operating profit after tax / invested capital
 roe              profit / equity
@@ -23,20 +26,31 @@ eps_growth       the same for profit per share
 net_debt_ebitda  (debt - cash) / (operating profit + depreciation); below 0 = more cash than debt
 interest_cover   operating profit / interest
 debt_equity      debt / equity
+equity_ratio     equity / everything the company owns
 dividend_yield   dividends paid / market value
 payout           dividends paid / profit
+total_yield      (dividends + share buybacks) / market value
 shares           change in the number of shares, as for revenue_growth
 """
 import math
 from bisect import bisect_left, bisect_right
 from datetime import date
 
+import Insurance_Figures
+import Official_Reports
 import Yahoo_Finance
 
-# Without meaning for banks and insurers: their debt and cash are part of the business
-NOT_FOR_FINANCIALS = (
-    "ev_ebit", "fcf_yield", "margin", "roic", "net_debt_ebitda", "interest_cover", "debt_equity")
-NEEDS_MARKET_VALUE = ("pe", "ev_ebit", "fcf_yield", "pb", "dividend_yield")
+# Without meaning for insurers: most of their cash belongs to customers until it is paid out
+NOT_FOR_INSURERS = ("ev_ebit", "fcf_yield", "margin", "roic", "net_debt_ebitda")
+# For banks, borrowed money is also the raw material, and interest its price
+NOT_FOR_BANKS = NOT_FOR_INSURERS + ("interest_cover", "debt_equity")
+
+# Numbers that are looked up in official filings if Yahoo doesn't have them
+GAPS = {
+    "PretaxIncome": "profit before tax", "InterestExpense": "interest", "ReconciledDepreciation": "depreciation",
+    "FreeCashFlow": "free cash flow", "CashDividendsPaid": "dividends", "RepurchaseOfCapitalStock": "share buybacks",
+    "StockholdersEquity": "equity", "TotalAssets": "total assets", "CashAndCashEquivalents": "cash",
+}
 
 # Yahoo counts Berkshire's shares as A shares; one A share equals 1500 B shares
 SHARE_FACTOR = {"BRK-B": 1500}
@@ -44,7 +58,7 @@ SHARE_FACTOR = {"BRK-B": 1500}
 CERTIFICATES = {"BP", "SHEL", "HSBC", "RIO", "BHP", "BTI", "DEO", "UL"}
 
 
-def get_fundamentals(symbol, industry=""):
+def get_fundamentals(symbol, industry="", name=""):
     accounts = Yahoo_Finance.get_financials(symbol)
     history = Yahoo_Finance.get_price_history(symbol)
     currency = accounts["currency"]
@@ -52,12 +66,20 @@ def get_fundamentals(symbol, industry=""):
     notes = []
 
     kind = industry.lower()
-    financial = "bank" in kind or "insurance" in kind
-    if financial:
-        notes.append("Bank or insurer: figures on debt, cash flow and operating profit don't apply.")
-    if "insurance" in kind:
+    insurer = "insurance" in kind and "broker" not in kind  # a broker is an ordinary service company
+    not_used = NOT_FOR_BANKS if "bank" in kind else NOT_FOR_INSURERS if insurer else ()
+    if "bank" in kind:
+        notes.append("Bank: borrowed money is its raw material, so figures on debt, cash flow and operating "
+                     "profit are only rough. The equity ratio shows its safety cushion.")
+    if insurer:
+        notes.append("Insurer: figures on cash flow, operating margin and net debt are only rough, because most of "
+                     "the cash belongs to customers. Debt can include deposits at the insurer's own bank, so "
+                     "debt-to-equity is only a rough comparison.")
         notes.append("Accounting rules for many insurers changed in 2023, so revenue growth across "
                      "that year says little.")
+    insurance = Insurance_Figures.get_figures(symbol) if insurer else None
+    if insurance and insurance["note"]:
+        notes.append(insurance["note"])
     if "auto manufacturers" in kind:
         notes.append("Car maker: the debt includes loans and leases to customers, so it looks high.")
 
@@ -65,6 +87,20 @@ def get_fundamentals(symbol, industry=""):
     if certificate:
         notes.append("Shares traded in the USA may be certificates for several shares, so valuation "
                      "figures are left out. Choose the listing in the home country instead.")
+
+    filled = _fill_gaps(annual, symbol, name, currency)
+    if filled:
+        notes.append("Missing at Yahoo and taken from the company's filings with the US regulator SEC: %s."
+                     % ", ".join(filled))
+    ebit_note = _add_ebit(accounts, "bank" in kind, insurer)
+    if ebit_note:
+        notes.append(ebit_note)
+
+    # Some balances of a year end are only in the quarterly reports
+    for name in Yahoo_Finance.BALANCES:
+        for day in annual.get("NetIncomeCommonStockholders", {}):
+            if day in quarterly.get(name, {}):
+                annual.setdefault(name, {}).setdefault(day, quarterly[name][day])
 
     price_at = _price_function(history, currency)
 
@@ -77,12 +113,14 @@ def get_fundamentals(symbol, industry=""):
     for i, day in enumerate(dates):
         items = {name: values.get(day) for name, values in annual.items()}
         before = {name: values.get(dates[i - 1]) for name, values in annual.items()} if i else {}
+        parts = _parts(items, market_value(day, items.get("OrdinarySharesNumber")))
         years.append({
             "date": day,
             "eps": _per_share(items),
             "profit": items.get("NetIncomeCommonStockholders"),
             "share_count": items.get("OrdinarySharesNumber"),
-            **_figures(_parts(items, market_value(day, items.get("OrdinarySharesNumber"))), financial),
+            **_figures(parts, not_used),
+            "rough": _rough(parts, not_used),
             **_growth(before, items, 1),
         })
 
@@ -102,8 +140,20 @@ def get_fundamentals(symbol, industry=""):
     if both:
         items["TotalDebt"], items["CashAndCashEquivalents"] = debt[max(both)], cash[max(both)]
 
+    # The same for operating profit and revenue
+    profit_name = "OperatingIncome" if "OperatingIncome" in items else "EBIT"
+    profit, revenue = ({**annual.get(n, {}), **trailing.get(n, {})} for n in (profit_name, "OperatingRevenue"))
+    both = set(profit) & set(revenue)
+    if both:
+        items["OperatingRevenue"] = revenue[max(both)]
+        if insurer:
+            items[profit_name] = profit[max(both)]
+    # Yahoo leaves the debt out of an insurer's capital in quarters without a figure for it
+    if insurer and {"StockholdersEquity", "TotalDebt"} <= set(items):
+        items["InvestedCapital"] = items["StockholdersEquity"] + items["TotalDebt"]
+
     parts = _parts(items, market_value(None, items.get("OrdinarySharesNumber")))
-    now = _figures(parts, financial)
+    now = _figures(parts, not_used)
     if len(dates) > 1:
         first, last = ({name: v.get(d) for name, v in annual.items()} for d in (dates[0], dates[-1]))
         span = round((date.fromisoformat(dates[-1]) - date.fromisoformat(dates[0])).days / 365.25)
@@ -114,7 +164,8 @@ def get_fundamentals(symbol, industry=""):
             "eps_first": _per_share(first), "eps_last": _per_share(last),
             "shares_first": first.get("OrdinarySharesNumber"), "shares_last": last.get("OrdinarySharesNumber"),
         })
-    return {"currency": currency, "as_of": as_of, "now": now, "parts": parts, "years": years, "notes": notes}
+    return {"currency": currency, "as_of": as_of, "now": now, "parts": parts, "years": years, "notes": notes,
+            "rough": _rough(parts, not_used), "insurance": insurance}
 
 
 def get_price_drivers(symbol, industry, start, end):
@@ -179,6 +230,48 @@ def get_price_drivers(symbol, industry, start, end):
     return result
 
 
+def _fill_gaps(annual, symbol, name, currency):
+    """Add yearly numbers that Yahoo doesn't have from official filings. Returns what was added."""
+    days = sorted(annual.get("NetIncomeCommonStockholders", {}))
+    if not days or all(days[-1] in annual.get(item, {}) for item in GAPS):
+        return []
+    official = Official_Reports.get_annual(symbol, name, currency)
+    added = []
+    for item, title in GAPS.items():
+        for day, value in official.get(item, {}).items():
+            same_day = next((d for d in days if abs(_day_number(d) - _day_number(day)) <= 7), None)
+            if same_day and same_day not in annual.get(item, {}):
+                annual.setdefault(item, {})[same_day] = value
+                added += [title] if title not in added else []
+    return added
+
+
+def _add_ebit(accounts, bank, insurer):
+    """Calculate EBIT where Yahoo has none. Returns a note for the user."""
+    annual, note = accounts["annual"], ""
+    for report in (annual, accounts["trailing"]):
+        ebit, pretax, interest = (dict(report.get(n, {})) for n in ("EBIT", "PretaxIncome", "InterestExpense"))
+        if bank:  # interest is a bank's cost of buying money, so it stays deducted
+            ebit = pretax
+            note = "Bank: profit before tax is used as EBIT, because interest is a normal cost for a bank."
+        else:
+            for day, value in pretax.items():
+                if day in ebit:
+                    continue
+                if day in interest:
+                    ebit[day] = value + interest[day]
+                elif report.get("OperatingIncome", {}).get(day) is not None:
+                    ebit[day] = report["OperatingIncome"][day]
+                elif insurer and not annual.get("InterestExpense"):
+                    ebit[day] = value
+                    note = "Yahoo has no EBIT and no interest here, so profit before tax is used. EV/EBIT looks a bit high."
+            for day, value in report.get("OperatingIncome", {}).items():
+                ebit.setdefault(day, value)
+        if ebit:
+            report["EBIT"] = ebit
+    return note if annual.get("EBIT") else ""
+
+
 def _is_certificate(symbol, history, currency):
     return symbol in CERTIFICATES or ("." not in symbol and history["currency"] != currency)
 
@@ -194,6 +287,8 @@ def _parts(items, value):
     debt, cash = get("TotalDebt"), get("CashAndCashEquivalents")
     tax = min(max(get("TaxRateForCalcs") if get("TaxRateForCalcs") is not None else 0.25, 0), 0.5)
     net_debt = debt - cash if debt is not None and cash is not None else None
+    dividends = abs(get("CashDividendsPaid")) if get("CashDividendsPaid") is not None else None
+    buybacks = get("RepurchaseOfCapitalStock")
     return {
         "market_value": value,
         "enterprise_value": value + net_debt if value is not None and net_debt is not None else None,
@@ -209,29 +304,42 @@ def _parts(items, value):
         "debt": debt,
         "net_debt": net_debt,
         "interest": get("InterestExpense"),
-        "dividends": abs(get("CashDividendsPaid")) if get("CashDividendsPaid") is not None else None,
+        "before_interest": (get("PretaxIncome") + get("InterestExpense")
+                            if get("PretaxIncome") is not None and get("InterestExpense") is not None else ebit),
+        "dividends": dividends,
+        "payouts": dividends + abs(buybacks) if dividends is not None and buybacks is not None else None,
+        "assets": get("TotalAssets"),
+        "tangible_equity": get("TangibleBookValue"),
     }
 
 
-def _figures(parts, financial):
+def _figures(parts, not_used):
     """Calculate the figures of one point in time. Text instead of a number says why it's missing."""
     figures = {
         "pe": _ratio(parts["market_value"], parts["profit"], "loss"),
         "ev_ebit": _ratio(parts["enterprise_value"], parts["ebit"], "loss"),
         "fcf_yield": _ratio(parts["free_cash_flow"], parts["market_value"]),
         "pb": _ratio(parts["market_value"], parts["equity"], "negative equity"),
+        "ptbv": _ratio(parts["market_value"], parts["tangible_equity"], "negative equity"),
         "margin": _ratio(parts["operating_profit"], parts["revenue"]),
         "roic": _ratio(parts["profit_after_tax"], parts["capital"]),
         "roe": _ratio(parts["profit"], parts["equity"], "negative equity"),
         "net_debt_ebitda": _ratio(parts["net_debt"], parts["ebitda"], "loss"),
-        "interest_cover": _ratio(parts["ebit"], parts["interest"]),
+        "interest_cover": _ratio(parts["before_interest"], parts["interest"]),
         "debt_equity": _ratio(parts["debt"], parts["equity"], "negative equity"),
+        "equity_ratio": _ratio(parts["equity"], parts["assets"]),
         "dividend_yield": _ratio(parts["dividends"], parts["market_value"]),
         "payout": _ratio(parts["dividends"], parts["profit"], "loss"),
+        "total_yield": _ratio(parts["payouts"], parts["market_value"]),
     }
-    if financial:
-        figures.update(dict.fromkeys(NOT_FOR_FINANCIALS, "not used"))
+    figures.update(dict.fromkeys(not_used, "not used"))
     return figures
+
+
+def _rough(parts, not_used):
+    """The figures left out above. The page shows them marked as rough; the AI doesn't get them."""
+    every = _figures(parts, ())
+    return {key: every[key] for key in not_used}
 
 
 def _growth(first, last, years):

@@ -23,6 +23,7 @@ FIGURES = [
     ("ev_ebit", "EV/EBIT", "x", "lower is cheaper"),
     ("fcf_yield", "Free cash flow yield", "%", "higher is cheaper"),
     ("pb", "Price-to-book", "x", "lower is cheaper"),
+    ("ptbv", "Price-to-tangible-book", "x", "lower is cheaper"),
     ("margin", "Operating margin", "%", "higher is better"),
     ("roic", "Return on invested capital", "%", "higher is better"),
     ("roe", "Return on equity", "%", "higher is better, but debt pushes it up"),
@@ -31,8 +32,10 @@ FIGURES = [
     ("net_debt_ebitda", "Net debt / EBITDA", "x", "lower is safer, below 0 means net cash"),
     ("interest_cover", "Interest coverage", "x", "higher is safer"),
     ("debt_equity", "Debt-to-equity", "x", "lower is safer"),
+    ("equity_ratio", "Equity ratio", "%", "higher is safer, but banks and insurers are always low"),
     ("dividend_yield", "Dividend yield", "%", "very high can be a warning"),
     ("payout", "Payout ratio", "%", "above 100% can't last"),
+    ("total_yield", "Dividends plus buybacks as a share of the price", "%", "higher means more is returned"),
     ("shares", "Change in number of shares per year", "%", "below 0 means buybacks"),
 ]
 TRENDS = ("margin", "roic", "roe", "pe")
@@ -167,7 +170,8 @@ def _facts(companies):
     found = []
     for company in companies:
         try:
-            data = Fundamentals.get_fundamentals(company["symbol"], company.get("industry", ""))
+            data = Fundamentals.get_fundamentals(
+                company["symbol"], company.get("industry", ""), company["name"])
         except Yahoo_Finance.YahooError:
             continue
         found.append((company["name"], company.get("industry", ""), data))
@@ -191,6 +195,17 @@ def _facts(companies):
             parts.append(name + " " + text)
         if numbers:
             lines.append("- %s [%s]: %s" % (title, meaning, "; ".join(parts)))
+
+    for name, _, data in found:
+        reported = data.get("insurance") or {}
+        solvency, combined = reported.get("solvency"), reported.get("combined")
+        if solvency:
+            lines.append("- %s, solvency ratio (%s) [above 100%% is required, higher is safer]: %s%% on %s" % (
+                name, solvency["rule"], format(solvency["value"], "g"), solvency["date"]))
+        if combined:
+            lines.append("- %s, combined ratio %s [below 100%% is a profit, lower is better]: %s%%, %s" % (
+                name, "(%s)" % combined["business"] if combined["business"] else "",
+                format(combined["value"], "g"), combined["period"]))
 
     lines.append("\nTrend, end of financial year:")
     for key, title, unit, _ in FIGURES:
