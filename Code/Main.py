@@ -1,4 +1,4 @@
-"""InvestSmartly: pick a company, search for competitors, compare prices and accounts.
+"""Opulesco: pick a company, search for competitors, compare prices and accounts.
 
 Run this file to start the program. It opens the GUI in your browser.
 Needs Python 3.8 or newer and an internet connection. The competitor search and
@@ -22,7 +22,7 @@ Market_Indexes.py      chooses the index the companies are compared with
 News_Search.py         finds news articles
 Local_AI.py            talks to the AI on this computer (Ollama)
 GUI.html               what you see in the browser
-Brain_Curve.svg, .ico  the icon in the program, and for a Windows shortcut
+Opulesco.svg, .ico     the icon in the program, and for a Windows shortcut
 """
 import json
 import threading
@@ -47,6 +47,7 @@ import Yahoo_Finance
 
 FOLDER = Path(__file__).resolve().parent
 HOST = "127.0.0.1"  # reachable from this computer only
+ICONS = {"/Opulesco.svg": "image/svg+xml", "/Opulesco.ico": "image/x-icon"}
 PORTS = range(8765, 8785)  # the first free one is used
 
 
@@ -122,8 +123,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/":
             return self.send(200, (FOLDER / "GUI.html").read_bytes(), "text/html; charset=utf-8")
-        if url.path == "/Brain_Curve.svg":
-            return self.send(200, (FOLDER / "Brain_Curve.svg").read_bytes(), "image/svg+xml")
+        if url.path in ICONS:
+            return self.send(200, (FOLDER / url.path[1:]).read_bytes(), ICONS[url.path])
         if url.path not in DATA_REQUESTS:
             return self.send_json(404, {"error": "Not found"})
         args = dict(parse_qsl(url.query))
@@ -186,14 +187,14 @@ def start_server():
 
 
 def main():
-    for name in ("GUI.html", "Brain_Curve.svg"):
+    for name in ("GUI.html", "Opulesco.svg", "Opulesco.ico"):
         if not (FOLDER / name).exists():
             input(name + " is missing. Keep all files in the same folder. Press Enter to close.")
             return
 
     server = start_server()
     address = "http://%s:%d/" % (HOST, server.server_port)
-    print("InvestSmartly is running at", address)
+    print("Opulesco is running at", address)
     print("Keep this window open while you use it. Close it to stop.")
     threading.Timer(0.5, webbrowser.open, [address]).start()
     try:

@@ -42,7 +42,7 @@ GDELT_PAUSE_SECONDS = 6  # GDELT asks for at most one request every 5 seconds
 GDELT_REST_SECONDS = 300  # after a failure, don't ask again for this long
 
 WIKIPEDIA_URL = "https://en.wikipedia.org/w/api.php"
-PROGRAM_NAME = "InvestSmartly/1.0 (personal desktop program)"
+PROGRAM_NAME = "Opulesco/1.0 (personal desktop program)"
 
 # What the item numbers in a US company's news filing (form 8-K) mean
 SEC_ITEMS = {
@@ -250,7 +250,7 @@ def _from_sec(symbol, day):
     """List official filings of a US-listed company from the day before to the day after."""
     if not SEC_CONTACT.strip() or "." in symbol:
         return []
-    headers = {"User-Agent": "InvestSmartly " + SEC_CONTACT.strip()}
+    headers = {"User-Agent": "Opulesco " + SEC_CONTACT.strip()}
     if "sec companies" not in _cache:
         companies = json.loads(_download("https://www.sec.gov/files/company_tickers.json", headers=headers))
         _cache["sec companies"] = {c["ticker"]: c["cik_str"] for c in companies.values()}

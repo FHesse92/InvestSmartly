@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>InvestSmartly</title>
-    <link rel="icon" type="image/svg+xml" href="/Brain_Curve.svg" />
+    <title>Opulesco</title>
+    <link rel="icon" type="image/x-icon" href="/Opulesco.ico" />
     <style>
       :root {
         /* Colours: first value for light mode, second for dark mode */
@@ -840,7 +840,7 @@
   </head>
   <body>
     <aside>
-      <div id="brand"><img src="/Brain_Curve.svg" alt="" width="52" height="52" /> InvestSmartly</div>
+      <div id="brand"><img src="/Opulesco.svg" alt="" width="52" height="52" /> Opulesco</div>
       <label class="h" for="q">1. Choose a company</label>
       <input id="q" type="text" autocomplete="off" placeholder="Type a name, e.g. Trane" />
       <div id="hits"></div>
@@ -1312,7 +1312,7 @@
         } catch {}
       }
       function paint() {
-        $("t").textContent = S.sel.length ? "Company Comparison" : S.main ? nameOf(S.main) : "InvestSmartly";
+        $("t").textContent = S.sel.length ? "Company Comparison" : S.main ? nameOf(S.main) : "Opulesco";
         document.body.classList.toggle("fund", S.view === "fund" && !!S.main);
         for (const b of $("view").children) b.setAttribute("aria-pressed", b.dataset.v === S.view);
         for (const b of $("rng").children) b.setAttribute("aria-pressed", !S.from && b.dataset.r === S.range);

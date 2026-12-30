@@ -143,7 +143,7 @@ def _get(url):
     with _lock:  # one at a time, as the SEC asks programs to be gentle
         if url in _cache:
             return _cache[url]
-        request = Request(url, headers={"User-Agent": "InvestSmartly " + contact, "Accept-Encoding": "gzip"})
+        request = Request(url, headers={"User-Agent": "Opulesco " + contact, "Accept-Encoding": "gzip"})
         try:
             with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
                 body = response.read()

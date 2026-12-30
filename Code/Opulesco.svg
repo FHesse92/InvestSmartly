@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Futuristic glowing euro coin">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b3b2a"/><stop offset=".55" stop-color="#05201a"/><stop offset="1" stop-color="#02251f"/></linearGradient>
+<linearGradient id="neon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#5dffb0"/><stop offset=".5" stop-color="#17d67f"/><stop offset="1" stop-color="#c6ff4a"/></linearGradient>
+<linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f6b4a"/><stop offset=".5" stop-color="#083d30"/><stop offset="1" stop-color="#2f6b1a"/></linearGradient>
+<linearGradient id="sign" gradientUnits="userSpaceOnUse" x1="180" y1="180" x2="320" y2="330"><stop stop-color="#fff"/><stop offset="1" stop-color="#d2ffe4"/></linearGradient>
+<radialGradient id="halo"><stop stop-color="#17d67f" stop-opacity=".75"/><stop offset=".6" stop-color="#0fae6a" stop-opacity=".28"/><stop offset="1" stop-color="#0fae6a" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+<clipPath id="in"><path d="M256.0 118.0L375.5 187.0L375.5 325.0L256.0 394.0L136.5 325.0L136.5 187.0Z"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="250" fill="url(#halo)"/>
+<g fill="none" stroke="#5dffb0" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".7"><path d="M384 330L416 330L440 354L440 406"/><path d="M312 376L350 414L350 440L378 440"/><path d="M384 182L416 182L440 158L440 106"/><path d="M312 136L350 98L350 72L378 72"/><path d="M128 330L96 330L72 354L72 406"/><path d="M200 376L162 414L162 440L134 440"/><path d="M128 182L96 182L72 158L72 106"/><path d="M200 136L162 98L162 72L134 72"/></g>
+<g fill="#c6ff4a"><circle cx="440" cy="416" r="9"/><circle cx="388" cy="440" r="9"/><circle cx="440" cy="96" r="9"/><circle cx="388" cy="72" r="9"/><circle cx="72" cy="416" r="9"/><circle cx="124" cy="440" r="9"/><circle cx="72" cy="96" r="9"/><circle cx="124" cy="72" r="9"/></g>
+<path d="M256.0 96.0L394.6 176.0L394.6 336.0L256.0 416.0L117.4 336.0L117.4 176.0Z" fill="none" stroke="url(#neon)" stroke-width="22" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M256.0 96.0L394.6 176.0L394.6 336.0L256.0 416.0L117.4 336.0L117.4 176.0Z" fill="url(#face)" stroke="url(#neon)" stroke-width="14" stroke-linejoin="round"/>
+<g clip-path="url(#in)"><path d="M90 330L330 90H400L120 400Z" fill="#fff" opacity=".07"/><path d="M190 420L430 170V200L220 420Z" fill="#fff" opacity=".07"/></g>
+<g fill="none" stroke="#5dffb0" stroke-width="5" stroke-linecap="round" opacity=".75"><path d="M150.8 217.7A112 112 0 0 1 236.6 145.7"/><path d="M275.4 145.7A112 112 0 0 1 361.2 217.7"/><path d="M361.2 294.3A112 112 0 0 1 275.4 366.3"/><path d="M236.6 366.3A112 112 0 0 1 150.8 294.3"/></g>
+<g fill="none" stroke="#5dffb0" stroke-width="26" stroke-linecap="round" filter="url(#glow)" opacity=".9"><g transform="translate(20 0)"><path d="M300.2 305.0A66 66 0 1 1 300.2 207.0"/><path d="M168 238H270M168 274H262"/></g></g>
+<g fill="none" stroke="url(#sign)" stroke-width="20" stroke-linecap="round"><g transform="translate(20 0)"><path d="M300.2 305.0A66 66 0 1 1 300.2 207.0"/><path d="M168 238H270M168 274H262"/></g></g>
+</svg>
