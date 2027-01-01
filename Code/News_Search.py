@@ -54,8 +54,10 @@ SEC_ITEMS = {
 SEC_FORMS = {"10-Q": "quarterly report", "10-K": "annual report", "6-K": "report of a foreign company"}
 
 # Names the press uses, where they differ from the official name. Add your own.
-PRESS_NAMES = {"BMW.DE": "BMW", "MUV2.DE": "Munich Re", "VOW3.DE": "Volkswagen", "MBG.DE": "Mercedes-Benz"}
-LEGAL_FORMS = r"""(?:plc|inc|incorporated|corp|corporation|co|company|ltd|limited|ag|se|sa|spa|nv|ab|asa|oyj
+PRESS_NAMES = {"BMW.DE": "BMW", "MUV2.DE": "Munich Re", "VOW3.DE": "Volkswagen", "MBG.DE": "Mercedes-Benz",
+               "MC.PA": "LVMH", "MOH.DE": "LVMH", "MOH.F": "LVMH", "AI.PA": "Air Liquide", "AIL.DE": "Air Liquide",
+               "IBM": "IBM", "IBM.DE": "IBM"}
+LEGAL_FORMS = r"""(?:plc|inc|incorporated|corp|corporation|co|company|ltd|limited|ag|se|sa|spa|nv|ab|asa|oyj|a/s|as|publ
     |kgaa|gmbh|aktiengesellschaft|holdings?|group|international)"""
 
 _cache = {}
@@ -66,9 +68,10 @@ def search_term(symbol, name):
     """Turn 'Trane Technologies plc' into 'Trane Technologies'."""
     if symbol in PRESS_NAMES:
         return PRESS_NAMES[symbol]
-    short = re.sub(r'[(),"]|\.(?=\s|$)', " ", name)
+    short = re.sub(r"\b([A-Z])\.([A-Z])\.?(?=\s|$)", r"\1\2", name)  # S.A. is a legal form like SA
+    short = re.sub(r'[(),"]|\.(?=\s|$)', " ", short)
     while True:
-        cut = re.sub(r"[\s&]+" + LEGAL_FORMS + r"\s*$", "", short, flags=re.I | re.X)
+        cut = re.sub(r"(?:\s+and)?[\s&]+" + LEGAL_FORMS + r"\s*$", "", short, flags=re.I | re.X)
         if cut == short:
             short = re.sub(r"^the\s+|\.com$", "", " ".join(short.split()), flags=re.I)
             return short or symbol

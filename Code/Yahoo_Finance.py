@@ -3,8 +3,13 @@
 get_price_history(symbol)   daily share prices, e.g. "ALV.DE"
 get_financials(symbol)      numbers from annual and quarterly reports
 get_euro_rate(currency)     daily exchange rate, e.g. "USD" = dollars per euro
-search_companies(text)      companies matching a name
+search_companies(text)      companies matching a name or an ISIN, with funds=True also ETFs and funds
 find_company(name, ticker)  the main listing of one company, or None
+with_name(name, matches)    only those companies whose name fits
+get_profile(symbol, name)   sector of a share and the other exchanges where it trades
+get_monthly(symbol)         the last price of each month
+get_splits(symbol)          only the share splits and spin-offs of a share
+forget()                    asks Yahoo for everything again, instead of reusing answers
 get_company(symbol)         name, exchange and industry of one share
 get_latest_prices(symbols)  latest price of many shares at once
 get_share_count(symbol)     number of shares of a company
@@ -28,6 +33,8 @@ SECONDS_PER_DAY = 86400
 PRICES_AT_ONCE = 20  # Yahoo refuses more
 
 # Some exchanges quote in hundredths of a currency, e.g. London in pence
+# Yahoo gives no currency for these
+MISSING_CURRENCY = {"^STOXX50E": "EUR"}
 SMALL_UNITS = {"GBp": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
 
 # The same share often trades in many places. Main exchanges come first in search
@@ -70,13 +77,18 @@ def get_price_history(symbol):
     days       dates, as days since 1 January 1970
     close      closing prices
     adjusted   closing prices with dividends reinvested
+    dividends  [day, amount per share], the day from which buyers no longer get the dividend;
+               amounts from before a share split are converted to today's shares
+    splits     [day, new shares, old shares], for example [day, 11, 10] for one free share for every ten.
+               Odd ratios such as 1128:1000 are spin-offs, see Share_Events.js. All prices are already
+               converted to today's shares
     """
     if not re.fullmatch(r"[A-Za-z0-9.^=&-]{1,20}", symbol):
         raise YahooError("not a valid symbol")
 
     # The end time is rounded so that repeated calls can use the cache
     end = int(time.time() // CACHE_SECONDS + 1) * CACHE_SECONDS
-    answer = _call("/v8/finance/chart/" + quote(symbol), period1=0, period2=end, interval="1d")
+    answer = _call("/v8/finance/chart/" + quote(symbol), period1=0, period2=end, interval="1d", events="div,split")
     result = ((answer.get("chart") or {}).get("result") or [None])[0]
     if not result or not result.get("timestamp"):
         raise YahooError("Yahoo has no price history for this symbol")
@@ -85,7 +97,7 @@ def get_price_history(symbol):
     close = prices["quote"][0].get("close") or []
     adjusted = (prices.get("adjclose") or [{}])[0].get("adjclose") or close
 
-    currency = info.get("currency")
+    currency = info.get("currency") or MISSING_CURRENCY.get(symbol)
     divide_by = 100 if currency in SMALL_UNITS else 1
     time_zone = info.get("gmtoffset") or 0
 
@@ -99,12 +111,20 @@ def get_price_history(symbol):
     if not by_day:
         raise YahooError("Yahoo has no price history for this symbol")
 
+    dividends = []
+    for entry in ((result.get("events") or {}).get("dividends") or {}).values():
+        if entry.get("amount") and entry.get("date"):
+            day = (entry["date"] + time_zone) // SECONDS_PER_DAY
+            dividends.append([day, round(entry["amount"] / divide_by, 6)])
+
     days = sorted(by_day)
     return {
         "currency": SMALL_UNITS.get(currency, currency),
         "days": days,
         "close": [by_day[day][0] for day in days],
         "adjusted": [by_day[day][1] for day in days],
+        "dividends": sorted(dividends),
+        "splits": _splits(result),
     }
 
 
@@ -144,15 +164,35 @@ def get_euro_rate(currency):
     """Return how much of a currency one euro bought, day by day."""
     if not re.fullmatch(r"[A-Z]{3}", currency):
         raise YahooError("not a valid currency")
-    return get_price_history("EUR" + currency + "=X")
+    symbol = "EUR" + currency + "=X"
+    history = get_price_history(symbol)
+
+    # For currencies, both the open and the close that Yahoo gives for a day are from the start of that day
+    # in London. The rate at the end of a day is therefore the next day's open.
+    end = int(time.time() // CACHE_SECONDS + 1) * CACHE_SECONDS
+    answer = _call("/v8/finance/chart/" + quote(symbol), period1=0, period2=end, interval="1d", events="div,split")  # from the cache
+    result = answer["chart"]["result"][0]
+    prices = result["indicators"]["quote"][0]
+    bars = {}
+    for timestamp, start, close in zip(result["timestamp"], prices.get("open") or [], prices["close"]):
+        if start and close:
+            day = (timestamp + 2 * 3600) // SECONDS_PER_DAY  # in summer, London's day starts at 23:00 of the day before
+            bars[day] = (start, close)
+    if not bars:
+        return history
+    days = sorted(bars)
+    rates = [bars[following][0] for following in days[1:]] + [bars[days[-1]][1]]  # the last one is the latest rate
+    rates = [round(rate, 6) for rate in rates]
+    return {"currency": history["currency"], "days": days, "close": rates, "adjusted": rates}
 
 
-def search_companies(text):
+def search_companies(text, funds=False):
     """Return listed companies matching the text, main exchanges first."""
+    kinds = ("EQUITY", "ETF", "MUTUALFUND") if funds else ("EQUITY",)
     answer = _call("/v1/finance/search", q=text[:60], quotesCount=15, newsCount=0, listsCount=0)
     matches = [
         match for match in answer.get("quotes") or []
-        if match.get("quoteType") == "EQUITY" and match.get("symbol")
+        if match.get("quoteType") in kinds and match.get("symbol")
     ]
     matches.sort(key=lambda match: EXCHANGE_RANK.get(match.get("exchange"), 0))
     return [
@@ -161,7 +201,10 @@ def search_companies(text):
             "name": match.get("longname") or match.get("shortname") or match["symbol"],
             "exchange": match.get("exchDisp") or "",
             "industry": match.get("industry") or "",
+            "sector": match.get("sector") or "",
             "main_exchange": match.get("exchange") not in EXCHANGE_RANK,
+            **({"kind": "Share" if match["quoteType"] == "EQUITY" else "ETF" if match["quoteType"] == "ETF" else "Fund"}
+               if funds else {}),
         }
         for match in matches
     ]
@@ -171,6 +214,79 @@ def get_company(symbol):
     """Return name, exchange and industry of a share, or None if Yahoo doesn't know the symbol."""
     return _remembered("company " + symbol, COMPANY_SECONDS, lambda: next(
         (match for match in search_companies(symbol) if match["symbol"] == symbol), None))
+
+
+def get_profile(symbol, name):
+    """Return {"sector", "listings", "american"} of a share.
+
+    listings are the symbols of the same company at main exchanges, the most traded one first. Yahoo doesn't
+    know the sector for every listing, so it is taken from another one if necessary. american is the symbol in the
+    USA, even if it is hardly traded there. Spin_Off_Check.py compares its prices.
+    """
+    def ask():
+        words = key_words(name)
+        same = [m for m in search_companies(name) if set(key_words(m["name"])) == set(words)]
+        if not same:  # Yahoo finds nothing for very long names
+            same = [m for m in search_companies(" ".join(words[:2])) if set(key_words(m["name"])) == set(words)]
+        sectors = [m["sector"] for m in sorted(same, key=lambda m: m["symbol"] != symbol) if m["sector"]]
+        if not sectors:
+            sectors = [m["sector"] for m in search_companies(symbol) if m["symbol"] == symbol and m["sector"]]
+        # Symbols such as 0R2B.L or 1AI.MI are only copies of foreign shares
+        listings = [m["symbol"] for m in same
+                    if m["main_exchange"] and not re.match(r"\d.*\.(L|IL|MI)$", m["symbol"])]
+        american = next((m["symbol"] for m in same if "." not in m["symbol"] and m["symbol"] != symbol), "")
+        return {"sector": sectors[0] if sectors else "", "listings": listings,
+                "american": american} if sectors or listings or american else None
+    found = _remembered("profile 2 %s %s" % (symbol, name), COMPANY_SECONDS, ask)
+    save_known_companies()
+    return found or {"sector": "", "listings": [], "american": ""}
+
+
+def get_splits(symbol):
+    """Return only the splits of get_price_history, with a small answer from Yahoo."""
+    if not re.fullmatch(r"[A-Za-z0-9.^=&-]{1,20}", symbol):
+        raise YahooError("not a valid symbol")
+    end = int(time.time() // CACHE_SECONDS + 1) * CACHE_SECONDS
+    answer = _call("/v8/finance/chart/" + quote(symbol), period1=0, period2=end, interval="3mo", events="split")
+    result = ((answer.get("chart") or {}).get("result") or [None])[0] or {}
+    return _splits(result)
+
+
+def get_monthly(symbol):
+    """Return the last price of each month as {"currency", "close": {"2026-12": price}}."""
+    if not re.fullmatch(r"[A-Za-z0-9.^=&-]{1,20}", symbol):
+        raise YahooError("not a valid symbol")
+    end = int(time.time() // CACHE_SECONDS + 1) * CACHE_SECONDS
+    answer = _call("/v8/finance/chart/" + quote(symbol), period1=0, period2=end, interval="1mo")
+    result = ((answer.get("chart") or {}).get("result") or [None])[0]
+    if not result or not result.get("timestamp"):
+        raise YahooError("Yahoo has no price history for this symbol")
+    info = result["meta"]
+    divide_by = 100 if info.get("currency") in SMALL_UNITS else 1
+    close = {}
+    for timestamp, price in zip(result["timestamp"], result["indicators"]["quote"][0].get("close") or []):
+        if price and price > 0:
+            # Half a day is added, because some months begin in the evening of the last day before
+            month = time.gmtime(timestamp + (info.get("gmtoffset") or 0) + SECONDS_PER_DAY // 2)
+            close["%04d-%02d" % month[:2]] = price / divide_by
+    return {"currency": SMALL_UNITS.get(info.get("currency"), info.get("currency")), "close": close}
+
+
+def _splits(result):
+    time_zone = (result.get("meta") or {}).get("gmtoffset") or 0
+    splits = []
+    for entry in ((result.get("events") or {}).get("splits") or {}).values():
+        new, old = entry.get("numerator") or 0, entry.get("denominator") or 0
+        if entry.get("date") and new > 0 and old > 0 and new != old:
+            splits.append([(entry["date"] + time_zone) // SECONDS_PER_DAY, new, old])
+    return sorted(splits)
+
+
+def forget():
+    """Forget all answers of Yahoo that can change, so that the next request asks again."""
+    _cache.clear()
+    for key in [key for key in list(_known) if key.startswith("profile ")]:
+        _known.pop(key, None)
 
 
 def get_share_count(symbol):
@@ -263,6 +379,12 @@ def find_company(name, ticker=""):
         return by_name[0] if by_name else None
     except YahooError:
         return None
+
+
+def with_name(name, matches):
+    """Keep only the matches whose name fits."""
+    words = key_words(name)
+    return [match for match in matches if _same_company(words, match)]
 
 
 def key_words(name):

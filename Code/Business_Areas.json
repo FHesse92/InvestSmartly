@@ -1,0 +1,1792 @@
+{
+ "ALV.DE": {
+  "name": "Allianz",
+  "measure": "business volume",
+  "year": "2025",
+  "areas": {
+   "Life and health insurance": {
+    "": 91.7
+   },
+   "Property and casualty insurance": {
+    "": 86.7
+   },
+   "Asset management": {
+    "": 8.5
+   }
+  },
+  "note": "Life and health is what remains of the total of 186.9 billion euros.",
+  "source": "https://www.allianz.com/en/mediacenter/news/media-releases/financials/260226-4q-2025-earnings-release.html"
+ },
+ "CS.PA": {
+  "name": "AXA",
+  "measure": "premiums and other revenues",
+  "year": "2025",
+  "areas": {
+   "Property and casualty insurance": {
+    "": 58.0
+   },
+   "Life and health insurance": {
+    "Life": 37.5,
+    "Health": 19.0
+   },
+   "Asset management": {
+    "": 0.9
+   }
+  },
+  "note": "Asset management was sold in July 2025.",
+  "source": "https://webcast.axa.com/f/telecharger_document.php?id_Document=248"
+ },
+ "G.MI": {
+  "name": "Generali",
+  "measure": "premiums",
+  "year": "2025",
+  "areas": {
+   "Life and health insurance": {
+    "": 61.943
+   },
+   "Property and casualty insurance": {
+    "": 36.181
+   }
+  },
+  "note": "Without asset management, which has no premiums.",
+  "source": "https://www.generali.com/investors/financial-highlights",
+  "also": [
+   "Assicurazioni Generali"
+  ]
+ },
+ "ZURN.SW": {
+  "name": "Zurich",
+  "measure": "premiums",
+  "year": "2025",
+  "areas": {
+   "Property and casualty insurance": {
+    "": 50.4
+   },
+   "Life and health insurance": {
+    "": 36.2
+   }
+  },
+  "note": "Without the fees from Farmers in the USA.",
+  "source": "https://www.zurich.com/-/media-assets/project/zurich/dotcom/investor-relations/docs/investors/zurich-credit-investors-intro-pack-2026.pdf",
+  "also": [
+   "Zurich Insurance Group"
+  ]
+ },
+ "MUV2.DE": {
+  "name": "Munich Re",
+  "measure": "insurance revenue",
+  "year": "2025",
+  "areas": {
+   "Primary insurance (ERGO)": {
+    "": 21.681
+   },
+   "Property and casualty reinsurance": {
+    "": 17.926
+   },
+   "Life and health reinsurance": {
+    "": 12.179
+   },
+   "Specialty insurance": {
+    "": 8.625
+   }
+  },
+  "note": "",
+  "source": "https://www.munichre.com/en/company/media-relations/media-information-and-corporate-news/media-information/2026/media-release-2026-02-26.en.html",
+  "counts_as": {
+   "Primary insurance (ERGO)": [
+    "Property and casualty insurance",
+    "Life and health insurance"
+   ]
+  },
+  "also": [
+   "Münchener Rückversicherungs-Gesellschaft Aktiengesellschaft in München",
+   "Münchener Rückversicherungs-Gesellschaft"
+  ]
+ },
+ "SREN.SW": {
+  "name": "Swiss Re",
+  "measure": "insurance revenue",
+  "year": "2025",
+  "areas": {
+   "Property and casualty reinsurance": {
+    "": 18.703
+   },
+   "Life and health reinsurance": {
+    "": 16.504
+   },
+   "Property and casualty insurance": {
+    "Corporate Solutions (insurance for companies)": 7.737
+   }
+  },
+  "note": "",
+  "source": "https://www.swissre.com/dam/jcr:fd3bab79-dc94-4b73-b0ec-5941e9ccd525/fy-2025-slides-presentation-doc.pdf"
+ },
+ "HNR1.DE": {
+  "name": "Hannover Re",
+  "measure": "reinsurance revenue",
+  "year": "2025",
+  "areas": {
+   "Property and casualty reinsurance": {
+    "": 18.8
+   },
+   "Life and health reinsurance": {
+    "": 8.0
+   }
+  },
+  "note": "",
+  "source": "https://www.hannover-re.com/en/investors/results-and-reports/annual-Report",
+  "also": [
+   "Hannover Rück"
+  ]
+ },
+ "6367.T": {
+  "name": "Daikin",
+  "measure": "sales",
+  "year": "April 2025 to March 2026",
+  "areas": {
+   "Air conditioning and heating": {
+    "Air conditioning and refrigeration": 4621.1
+   },
+   "Specialty chemicals": {
+    "": 281.5
+   },
+   "Other": {
+    "": 112.4
+   }
+  },
+  "note": "Other is what remains of the total of 5,015 billion yen.",
+  "source": "https://www.daikin.com/-/media/Project/Daikin/daikin_com/investor/data/kessan/2026/4Q_transcript3_financial_results_en-pdf.pdf",
+  "also": [
+   "Daikin Industries"
+  ]
+ },
+ "BMW.DE": {
+  "name": "BMW",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Cars": {
+    "": 117.557
+   },
+   "Vehicle financing and leasing": {
+    "": 39.806
+   },
+   "Motorcycles": {
+    "": 3.143
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.bmwgroup.com/en/report/2025/downloads/BMW-Group-Report-2025-en.pdf",
+  "also": [
+   "Bayerische Motoren Werke"
+  ]
+ },
+ "BMW3.DE": {
+  "name": "BMW",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Cars": {
+    "": 117.557
+   },
+   "Vehicle financing and leasing": {
+    "": 39.806
+   },
+   "Motorcycles": {
+    "": 3.143
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.bmwgroup.com/en/report/2025/downloads/BMW-Group-Report-2025-en.pdf",
+  "also": [
+   "Bayerische Motoren Werke"
+  ]
+ },
+ "MBG.DE": {
+  "name": "Mercedes-Benz",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Cars": {
+    "": 96.407
+   },
+   "Vehicle financing and leasing": {
+    "": 24.625
+   },
+   "Vans": {
+    "": 17.148
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://group.mercedes-benz.com/documents/investors/reports/annual-report/mercedes-benz/mercedes-benz-annual-report-2025-incl-combined-management-report-mbg-ag.pdf"
+ },
+ "VOW3.DE": {
+  "name": "Volkswagen",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Cars": {
+    "Cars and light commercial vehicles": 244.484
+   },
+   "Vehicle financing and leasing": {
+    "": 62.136
+   },
+   "Trucks and buses": {
+    "": 42.54
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://annualreport2025.volkswagen-group.com/group-management-report/results-of-operations-financial-position-and-net-assets.html"
+ },
+ "VOW.DE": {
+  "name": "Volkswagen",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Cars": {
+    "Cars and light commercial vehicles": 244.484
+   },
+   "Vehicle financing and leasing": {
+    "": 62.136
+   },
+   "Trucks and buses": {
+    "": 42.54
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://annualreport2025.volkswagen-group.com/group-management-report/results-of-operations-financial-position-and-net-assets.html"
+ },
+ "LLY": {
+  "name": "Eli Lilly",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Diabetes and obesity medicines": {
+    "Mounjaro": 22.966,
+    "Zepbound": 13.542,
+    "Trulicity": 4.276,
+    "Jardiance": 3.431,
+    "Other": 4.006
+   },
+   "Cancer medicines": {
+    "Verzenio": 5.723,
+    "Other": 3.653
+   },
+   "Immunology and respiratory medicines": {
+    "Taltz": 3.563,
+    "Other": 1.684
+   },
+   "Neuroscience medicines": {
+    "": 1.391
+   },
+   "Other": {
+    "": 0.943
+   }
+  },
+  "note": "Including income from collaborations.",
+  "source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+  "also": [
+   "Eli Lilly and Company"
+  ]
+ },
+ "LLY.DE": {
+  "name": "Eli Lilly",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Diabetes and obesity medicines": {
+    "Mounjaro": 22.966,
+    "Zepbound": 13.542,
+    "Trulicity": 4.276,
+    "Jardiance": 3.431,
+    "Other": 4.006
+   },
+   "Cancer medicines": {
+    "Verzenio": 5.723,
+    "Other": 3.653
+   },
+   "Immunology and respiratory medicines": {
+    "Taltz": 3.563,
+    "Other": 1.684
+   },
+   "Neuroscience medicines": {
+    "": 1.391
+   },
+   "Other": {
+    "": 0.943
+   }
+  },
+  "note": "Including income from collaborations.",
+  "source": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000013/lly-20251231.htm",
+  "also": [
+   "Eli Lilly and Company"
+  ]
+ },
+ "NOVO-B.CO": {
+  "name": "Novo Nordisk",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Diabetes and obesity medicines": {
+    "GLP-1 for diabetes": 152.202,
+    "GLP-1 for obesity": 82.347,
+    "Insulin": 53.137,
+    "Other": 1.77
+   },
+   "Rare and blood disease medicines": {
+    "": 19.608
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/353278/000035327826000006/caq42025.htm"
+ },
+ "NVO": {
+  "name": "Novo Nordisk",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Diabetes and obesity medicines": {
+    "GLP-1 for diabetes": 152.202,
+    "GLP-1 for obesity": 82.347,
+    "Insulin": 53.137,
+    "Other": 1.77
+   },
+   "Rare and blood disease medicines": {
+    "": 19.608
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/353278/000035327826000006/caq42025.htm"
+ },
+ "NOV.DE": {
+  "name": "Novo Nordisk",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Diabetes and obesity medicines": {
+    "GLP-1 for diabetes": 152.202,
+    "GLP-1 for obesity": 82.347,
+    "Insulin": 53.137,
+    "Other": 1.77
+   },
+   "Rare and blood disease medicines": {
+    "": 19.608
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/353278/000035327826000006/caq42025.htm"
+ },
+ "ROG.SW": {
+  "name": "Roche",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Tecentriq": 3.566,
+    "Perjeta": 2.968,
+    "Phesgo": 2.441,
+    "Other": 10.209
+   },
+   "Laboratory equipment and diagnostics": {
+    "Core lab": 7.614,
+    "Molecular lab": 2.527,
+    "Near patient care": 1.983,
+    "Pathology lab": 1.723
+   },
+   "Neuroscience medicines": {
+    "Ocrevus": 7.01,
+    "Evrysdi": 1.757,
+    "Other": 1.067
+   },
+   "Immunology and respiratory medicines": {
+    "Xolair": 3.075,
+    "Actemra": 2.47,
+    "Other": 1.187
+   },
+   "Rare and blood disease medicines": {
+    "Hemlibra": 4.754
+   },
+   "Eye medicines": {
+    "Vabysmo": 4.102,
+    "Other": 0.108
+   },
+   "Other": {
+    "": 2.955
+   }
+  },
+  "note": "",
+  "source": "https://assets.roche.com/f/176343/x/fca190f63e/fb25e.pdf"
+ },
+ "RO.SW": {
+  "name": "Roche",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Tecentriq": 3.566,
+    "Perjeta": 2.968,
+    "Phesgo": 2.441,
+    "Other": 10.209
+   },
+   "Laboratory equipment and diagnostics": {
+    "Core lab": 7.614,
+    "Molecular lab": 2.527,
+    "Near patient care": 1.983,
+    "Pathology lab": 1.723
+   },
+   "Neuroscience medicines": {
+    "Ocrevus": 7.01,
+    "Evrysdi": 1.757,
+    "Other": 1.067
+   },
+   "Immunology and respiratory medicines": {
+    "Xolair": 3.075,
+    "Actemra": 2.47,
+    "Other": 1.187
+   },
+   "Rare and blood disease medicines": {
+    "Hemlibra": 4.754
+   },
+   "Eye medicines": {
+    "Vabysmo": 4.102,
+    "Other": 0.108
+   },
+   "Other": {
+    "": 2.955
+   }
+  },
+  "note": "",
+  "source": "https://assets.roche.com/f/176343/x/fca190f63e/fb25e.pdf"
+ },
+ "NOVN.SW": {
+  "name": "Novartis",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Kisqali": 4.783,
+    "Tafinlar": 2.215,
+    "Jakavi": 2.11,
+    "Other": 7.722
+   },
+   "Other medicines": {
+    "Established brands": 12.457
+   },
+   "Immunology and respiratory medicines": {
+    "Cosentyx": 6.668,
+    "Ilaris": 1.883,
+    "Xolair": 1.723,
+    "Other": 0.019
+   },
+   "Heart and kidney medicines": {
+    "Entresto": 7.748,
+    "Leqvio": 1.2,
+    "Other": 0.011
+   },
+   "Neuroscience medicines": {
+    "Kesimpta": 4.426,
+    "Other": 1.567
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/1114448/000111444826000004/nvs-20251231.htm"
+ },
+ "NVS": {
+  "name": "Novartis",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Kisqali": 4.783,
+    "Tafinlar": 2.215,
+    "Jakavi": 2.11,
+    "Other": 7.722
+   },
+   "Other medicines": {
+    "Established brands": 12.457
+   },
+   "Immunology and respiratory medicines": {
+    "Cosentyx": 6.668,
+    "Ilaris": 1.883,
+    "Xolair": 1.723,
+    "Other": 0.019
+   },
+   "Heart and kidney medicines": {
+    "Entresto": 7.748,
+    "Leqvio": 1.2,
+    "Other": 0.011
+   },
+   "Neuroscience medicines": {
+    "Kesimpta": 4.426,
+    "Other": 1.567
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/1114448/000111444826000004/nvs-20251231.htm"
+ },
+ "AZN.L": {
+  "name": "AstraZeneca",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Tagrisso": 7.254,
+    "Imfinzi": 6.063,
+    "Calquence": 3.518,
+    "Other": 8.783
+   },
+   "Rare and blood disease medicines": {
+    "Ultomiris": 4.718,
+    "Soliris": 1.837,
+    "Strensiq": 1.678,
+    "Other": 0.893
+   },
+   "Immunology and respiratory medicines": {
+    "Symbicort": 2.885,
+    "Fasenra": 1.981,
+    "Breztri": 1.199,
+    "Other": 2.801
+   },
+   "Diabetes and obesity medicines": {
+    "Farxiga": 8.405
+   },
+   "Heart and kidney medicines": {
+    "Crestor": 1.218,
+    "Brilinta": 0.823,
+    "Lokelma": 0.698,
+    "Other": 1.63
+   },
+   "Vaccines": {
+    "Beyfortus": 0.703,
+    "Other": 0.565
+   },
+   "Other": {
+    "": 1.087
+   }
+  },
+  "note": "",
+  "source": "https://www.astrazeneca.com/content/dam/az-se/dokument/ekonomiska-rapporter-2025/ENG%20AZN%202025%20FY%20and%20Q4_FINAL.pdf"
+ },
+ "AZN": {
+  "name": "AstraZeneca",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Tagrisso": 7.254,
+    "Imfinzi": 6.063,
+    "Calquence": 3.518,
+    "Other": 8.783
+   },
+   "Rare and blood disease medicines": {
+    "Ultomiris": 4.718,
+    "Soliris": 1.837,
+    "Strensiq": 1.678,
+    "Other": 0.893
+   },
+   "Immunology and respiratory medicines": {
+    "Symbicort": 2.885,
+    "Fasenra": 1.981,
+    "Breztri": 1.199,
+    "Other": 2.801
+   },
+   "Diabetes and obesity medicines": {
+    "Farxiga": 8.405
+   },
+   "Heart and kidney medicines": {
+    "Crestor": 1.218,
+    "Brilinta": 0.823,
+    "Lokelma": 0.698,
+    "Other": 1.63
+   },
+   "Vaccines": {
+    "Beyfortus": 0.703,
+    "Other": 0.565
+   },
+   "Other": {
+    "": 1.087
+   }
+  },
+  "note": "",
+  "source": "https://www.astrazeneca.com/content/dam/az-se/dokument/ekonomiska-rapporter-2025/ENG%20AZN%202025%20FY%20and%20Q4_FINAL.pdf"
+ },
+ "SAN.PA": {
+  "name": "Sanofi",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Immunology and respiratory medicines": {
+    "Dupixent": 15.714,
+    "Kevzara": 0.507,
+    "Other": 0.98
+   },
+   "Vaccines": {
+    "Polio and whooping cough": 2.554,
+    "Flu and COVID-19": 2.314,
+    "Beyfortus": 1.781,
+    "Meningitis and travel": 1.287
+   },
+   "Rare and blood disease medicines": {
+    "Altuviiio": 1.16,
+    "Fabrazyme": 1.019,
+    "Nexviazyme": 0.79,
+    "Other": 3.552
+   },
+   "Diabetes and obesity medicines": {
+    "Lantus": 1.733,
+    "Toujeo": 1.345,
+    "Other": 0.345
+   },
+   "Heart and kidney medicines": {
+    "Plavix": 0.91,
+    "Lovenox": 0.822,
+    "Praluent": 0.526,
+    "Other": 0.731
+   },
+   "Cancer medicines": {
+    "Sarclisa": 0.588,
+    "Other": 0.47
+   },
+   "Neuroscience medicines": {
+    "Aubagio": 0.238
+   },
+   "Other": {
+    "": 4.26
+   }
+  },
+  "note": "",
+  "source": "https://www.sanofi.com/assets/dotcom/pressreleases/2026/2026-01-29-06-30-00-3228191-en.pdf"
+ },
+ "SNY": {
+  "name": "Sanofi",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Immunology and respiratory medicines": {
+    "Dupixent": 15.714,
+    "Kevzara": 0.507,
+    "Other": 0.98
+   },
+   "Vaccines": {
+    "Polio and whooping cough": 2.554,
+    "Flu and COVID-19": 2.314,
+    "Beyfortus": 1.781,
+    "Meningitis and travel": 1.287
+   },
+   "Rare and blood disease medicines": {
+    "Altuviiio": 1.16,
+    "Fabrazyme": 1.019,
+    "Nexviazyme": 0.79,
+    "Other": 3.552
+   },
+   "Diabetes and obesity medicines": {
+    "Lantus": 1.733,
+    "Toujeo": 1.345,
+    "Other": 0.345
+   },
+   "Heart and kidney medicines": {
+    "Plavix": 0.91,
+    "Lovenox": 0.822,
+    "Praluent": 0.526,
+    "Other": 0.731
+   },
+   "Cancer medicines": {
+    "Sarclisa": 0.588,
+    "Other": 0.47
+   },
+   "Neuroscience medicines": {
+    "Aubagio": 0.238
+   },
+   "Other": {
+    "": 4.26
+   }
+  },
+  "note": "",
+  "source": "https://www.sanofi.com/assets/dotcom/pressreleases/2026/2026-01-29-06-30-00-3228191-en.pdf"
+ },
+ "GSK.L": {
+  "name": "GSK",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Immunology and respiratory medicines": {
+    "Trelegy": 3.0,
+    "Nucala, Benlysta and similar": 3.81,
+    "Other": 4.068
+   },
+   "Vaccines": {
+    "Shingrix": 3.56,
+    "Meningitis": 1.58,
+    "Other": 4.017
+   },
+   "HIV and infection medicines": {
+    "HIV": 7.687
+   },
+   "Other medicines": {
+    "General medicines": 2.968
+   },
+   "Cancer medicines": {
+    "": 1.977
+   }
+  },
+  "note": "",
+  "source": "https://www.gsk.com/media/3rxjw5di/investor-information-2025.pdf"
+ },
+ "GSK": {
+  "name": "GSK",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Immunology and respiratory medicines": {
+    "Trelegy": 3.0,
+    "Nucala, Benlysta and similar": 3.81,
+    "Other": 4.068
+   },
+   "Vaccines": {
+    "Shingrix": 3.56,
+    "Meningitis": 1.58,
+    "Other": 4.017
+   },
+   "HIV and infection medicines": {
+    "HIV": 7.687
+   },
+   "Other medicines": {
+    "General medicines": 2.968
+   },
+   "Cancer medicines": {
+    "": 1.977
+   }
+  },
+  "note": "",
+  "source": "https://www.gsk.com/media/3rxjw5di/investor-information-2025.pdf"
+ },
+ "JNJ": {
+  "name": "Johnson & Johnson",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Medical devices": {
+    "Surgery": 10.137,
+    "Orthopaedics": 9.258,
+    "Heart devices": 8.928
+   },
+   "Cancer medicines": {
+    "Darzalex": 14.351,
+    "Erleada": 3.574,
+    "Imbruvica": 2.823,
+    "Other": 4.632
+   },
+   "Immunology and respiratory medicines": {
+    "Stelara": 6.078,
+    "Tremfya": 5.155,
+    "Simponi": 2.668,
+    "Other": 1.827
+   },
+   "Heart and kidney medicines": {
+    "Xarelto": 2.633,
+    "Opsumit": 2.325,
+    "Uptravi": 1.902,
+    "Other": 1.355
+   },
+   "Neuroscience medicines": {
+    "Invega": 3.81,
+    "Spravato": 1.696,
+    "Other": 2.331
+   },
+   "Glasses and lenses": {
+    "Contact lenses": 3.91,
+    "Eye surgery": 1.558
+   },
+   "HIV and infection medicines": {
+    "": 3.241
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=JNJ&type=10-K"
+ },
+ "PFE": {
+  "name": "Pfizer",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Cancer medicines": {
+    "Ibrance": 4.122,
+    "Xtandi": 2.194,
+    "Padcev": 1.94,
+    "Other": 8.578
+   },
+   "Heart and kidney medicines": {
+    "Eliquis": 7.961,
+    "Vyndaqel": 6.38
+   },
+   "Vaccines": {
+    "Prevnar": 6.494,
+    "Comirnaty": 4.367,
+    "Abrysvo": 1.033,
+    "Other": 0.319
+   },
+   "HIV and infection medicines": {
+    "Paxlovid": 2.362,
+    "Other": 2.039
+   },
+   "Immunology and respiratory medicines": {
+    "Xeljanz": 1.087,
+    "Other": 1.557
+   },
+   "Neuroscience medicines": {
+    "Nurtec": 1.424
+   },
+   "Other": {
+    "": 10.722
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=PFE&type=10-K"
+ },
+ "AMGN": {
+  "name": "Amgen",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Bone medicines": {
+    "Prolia": 4.414,
+    "Evenity": 2.1
+   },
+   "Cancer medicines": {
+    "Xgeva": 2.084,
+    "Blincyto": 1.559,
+    "Kyprolis": 1.412,
+    "Vectibix": 1.175
+   },
+   "Immunology and respiratory medicines": {
+    "Otezla": 2.265,
+    "Enbrel": 2.226,
+    "Tezspire": 1.478
+   },
+   "Rare and blood disease medicines": {
+    "Tepezza": 1.903,
+    "Nplate": 1.524,
+    "Krystexxa": 1.34
+   },
+   "Heart and kidney medicines": {
+    "Repatha": 3.016,
+    "Aranesp": 1.389
+   },
+   "Other": {
+    "": 8.866
+   }
+  },
+  "note": "Other contains smaller medicines that Amgen doesn't list separately.",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMGN&type=10-K"
+ },
+ "AMG.DE": {
+  "name": "Amgen",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Bone medicines": {
+    "Prolia": 4.414,
+    "Evenity": 2.1
+   },
+   "Cancer medicines": {
+    "Xgeva": 2.084,
+    "Blincyto": 1.559,
+    "Kyprolis": 1.412,
+    "Vectibix": 1.175
+   },
+   "Immunology and respiratory medicines": {
+    "Otezla": 2.265,
+    "Enbrel": 2.226,
+    "Tezspire": 1.478
+   },
+   "Rare and blood disease medicines": {
+    "Tepezza": 1.903,
+    "Nplate": 1.524,
+    "Krystexxa": 1.34
+   },
+   "Heart and kidney medicines": {
+    "Repatha": 3.016,
+    "Aranesp": 1.389
+   },
+   "Other": {
+    "": 8.866
+   }
+  },
+  "note": "Other contains smaller medicines that Amgen doesn't list separately.",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMGN&type=10-K"
+ },
+ "V": {
+  "name": "Visa",
+  "measure": "revenue",
+  "year": "October 2024 to September 2025",
+  "areas": {
+   "Payment services": {
+    "Fees on the payment volume": 17.539,
+    "Processing of transactions": 19.993,
+    "Payments across borders": 14.166,
+    "Other services": 4.053
+   }
+  },
+  "note": "Before 15.8 billion dollars paid back to banks and other clients.",
+  "source": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+ },
+ "3V64.DE": {
+  "name": "Visa",
+  "measure": "revenue",
+  "year": "October 2024 to September 2025",
+  "areas": {
+   "Payment services": {
+    "Fees on the payment volume": 17.539,
+    "Processing of transactions": 19.993,
+    "Payments across borders": 14.166,
+    "Other services": 4.053
+   }
+  },
+  "note": "Before 15.8 billion dollars paid back to banks and other clients.",
+  "source": "https://www.sec.gov/Archives/edgar/data/1403161/000140316125000089/v-20250930.htm"
+ },
+ "MA": {
+  "name": "Mastercard",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Payment services": {
+    "Payment network": 19.476,
+    "Services such as security and data": 13.315
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=MA&type=10-K"
+ },
+ "M4I.DE": {
+  "name": "Mastercard",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Payment services": {
+    "Payment network": 19.476,
+    "Services such as security and data": 13.315
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=MA&type=10-K"
+ },
+ "JPM": {
+  "name": "JPMorgan Chase",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Investment banking and trading": {
+    "Commercial and investment bank": 78.454
+   },
+   "Retail banking": {
+    "Private customers and credit cards": 76.029
+   },
+   "Asset management": {
+    "Asset and wealth management": 24.073
+   },
+   "Other": {
+    "": 3.891
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=JPM&type=10-K",
+  "also": [
+   "JPMorgan Chase & Co."
+  ]
+ },
+ "CMC.DE": {
+  "name": "JPMorgan Chase",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Investment banking and trading": {
+    "Commercial and investment bank": 78.454
+   },
+   "Retail banking": {
+    "Private customers and credit cards": 76.029
+   },
+   "Asset management": {
+    "Asset and wealth management": 24.073
+   },
+   "Other": {
+    "": 3.891
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=JPM&type=10-K",
+  "also": [
+   "JPMorgan Chase & Co."
+  ]
+ },
+ "KO": {
+  "name": "Coca-Cola",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Soft drinks and water": {
+    "Concentrates for bottlers": 28.462,
+    "Finished drinks": 19.479
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=KO&type=10-K"
+ },
+ "XOM": {
+  "name": "ExxonMobil",
+  "measure": "sales to customers",
+  "year": "2025",
+  "areas": {
+   "Oil refining and fuel stations": {
+    "": 244.451
+   },
+   "Oil and gas production": {
+    "": 39.389
+   },
+   "Basic chemicals": {
+    "": 22.209
+   },
+   "Specialty chemicals": {
+    "Lubricants and other specialty products": 17.771
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=XOM&type=10-K",
+  "also": [
+   "Exxon Mobil"
+  ]
+ },
+ "UNH": {
+  "name": "UnitedHealth",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Medical insurance": {
+    "UnitedHealthcare": 344.903
+   },
+   "Pharmacies": {
+    "Optum Rx": 154.726
+   },
+   "Hospitals and care": {
+    "Optum Health": 101.957
+   },
+   "IT services and consulting": {
+    "Optum Insight": 19.417
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=UNH&type=10-K"
+ },
+ "AMZN": {
+  "name": "Amazon",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Online shops and marketplaces": {
+    "Own online shops": 269.287,
+    "Services for other sellers": 172.162,
+    "Prime and other subscriptions": 49.619
+   },
+   "Cloud computing": {
+    "AWS": 128.725
+   },
+   "Online advertising and search": {
+    "": 68.635
+   },
+   "Food and grocery shops": {
+    "Shops such as Whole Foods": 22.561
+   },
+   "Other": {
+    "": 5.935
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMZN&type=10-K",
+  "also": [
+   "Amazon.com"
+  ]
+ },
+ "AMZ.DE": {
+  "name": "Amazon",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Online shops and marketplaces": {
+    "Own online shops": 269.287,
+    "Services for other sellers": 172.162,
+    "Prime and other subscriptions": 49.619
+   },
+   "Cloud computing": {
+    "AWS": 128.725
+   },
+   "Online advertising and search": {
+    "": 68.635
+   },
+   "Food and grocery shops": {
+    "Shops such as Whole Foods": 22.561
+   },
+   "Other": {
+    "": 5.935
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=AMZN&type=10-K",
+  "also": [
+   "Amazon.com"
+  ]
+ },
+ "SIE.DE": {
+  "name": "Siemens",
+  "measure": "revenue",
+  "year": "October 2025 to September 2026",
+  "areas": {
+   "Medical imaging": {
+    "Healthineers and smaller units": 25.644
+   },
+   "Electrical equipment and power grids": {
+    "Smart Infrastructure": 25.088
+   },
+   "Industrial automation": {
+    "Automation": 12.466,
+    "Software": 7.211
+   },
+   "Trains and rail technology": {
+    "": 12.963
+   }
+  },
+  "note": "Healthineers and smaller units is what remains of the total of 83.4 billion euros.",
+  "source": "https://www.siemens.com/siemensreport"
+ },
+ "MC.PA": {
+  "name": "LVMH",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Luxury goods": {
+    "Fashion and leather goods": 37.77
+   },
+   "Specialist shops": {
+    "Sephora, duty-free and others": 18.348
+   },
+   "Watches and jewellery": {
+    "": 10.486
+   },
+   "Cosmetics and personal care": {
+    "Perfumes and cosmetics": 8.174
+   },
+   "Wine and spirits": {
+    "": 5.358
+   },
+   "Other": {
+    "": 0.671
+   }
+  },
+  "note": "",
+  "source": "https://www.lvmh.com/en/publications/solid-performance-in-a-disrupted-global-economic-and-geopolitical-environment",
+  "also": [
+   "LVMH Moët Hennessy - Louis Vuitton",
+   "LVMH Moët Hennessy - Louis Vuitton, Société Européenne"
+  ]
+ },
+ "MOH.DE": {
+  "name": "LVMH",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Luxury goods": {
+    "Fashion and leather goods": 37.77
+   },
+   "Specialist shops": {
+    "Sephora, duty-free and others": 18.348
+   },
+   "Watches and jewellery": {
+    "": 10.486
+   },
+   "Cosmetics and personal care": {
+    "Perfumes and cosmetics": 8.174
+   },
+   "Wine and spirits": {
+    "": 5.358
+   },
+   "Other": {
+    "": 0.671
+   }
+  },
+  "note": "",
+  "source": "https://www.lvmh.com/en/publications/solid-performance-in-a-disrupted-global-economic-and-geopolitical-environment",
+  "also": [
+   "LVMH Moët Hennessy - Louis Vuitton",
+   "LVMH Moët Hennessy - Louis Vuitton, Société Européenne"
+  ]
+ },
+ "NESN.SW": {
+  "name": "Nestlé",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Coffee and tea": {
+    "Coffee and other drinks": 25.144
+   },
+   "Dairy products and baby food": {
+    "Nutrition and health": 14.304,
+    "Milk products and ice cream": 9.698
+   },
+   "Pet food": {
+    "": 18.406
+   },
+   "Packaged food": {
+    "Prepared dishes and cooking aids": 10.114
+   },
+   "Sweets and snacks": {
+    "": 8.696
+   },
+   "Soft drinks and water": {
+    "Water": 3.128
+   }
+  },
+  "note": "",
+  "source": "https://www.nestle.com/sites/default/files/2026-02/full-year-results-press-release-2025-en.pdf"
+ },
+ "NESR.DE": {
+  "name": "Nestlé",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Coffee and tea": {
+    "Coffee and other drinks": 25.144
+   },
+   "Dairy products and baby food": {
+    "Nutrition and health": 14.304,
+    "Milk products and ice cream": 9.698
+   },
+   "Pet food": {
+    "": 18.406
+   },
+   "Packaged food": {
+    "Prepared dishes and cooking aids": 10.114
+   },
+   "Sweets and snacks": {
+    "": 8.696
+   },
+   "Soft drinks and water": {
+    "Water": 3.128
+   }
+  },
+  "note": "",
+  "source": "https://www.nestle.com/sites/default/files/2026-02/full-year-results-press-release-2025-en.pdf"
+ },
+ "BAYN.DE": {
+  "name": "Bayer",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Seeds and crop protection": {
+    "": 21.622
+   },
+   "Other medicines": {
+    "Prescription medicines of all kinds": 17.829
+   },
+   "Over-the-counter medicines and vitamins": {
+    "": 5.802
+   },
+   "Other": {
+    "": 0.322
+   }
+  },
+  "note": "",
+  "source": "https://www.bayer.com/sites/default/files/2026-03/bayer-annual-report-2025.pdf"
+ },
+ "BAS.DE": {
+  "name": "BASF",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Specialty chemicals": {
+    "Industrial Solutions": 8.594,
+    "Ingredients for food and care products": 6.509
+   },
+   "Plastics": {
+    "Materials": 12.742
+   },
+   "Basic chemicals": {
+    "": 10.055
+   },
+   "Seeds and crop protection": {
+    "": 9.587
+   },
+   "Paints and coatings": {
+    "Coatings, catalysts and battery materials": 8.967
+   },
+   "Other": {
+    "": 3.202
+   }
+  },
+  "note": "",
+  "source": "https://report.basf.com/2025/en/financial-statements/notes/reporting-by-segment-and-region.html"
+ },
+ "AIR.PA": {
+  "name": "Airbus",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Aircraft and engines": {
+    "Commercial aircraft": 52.577,
+    "Helicopters": 8.972
+   },
+   "Defence": {
+    "Defence and space": 13.4
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.airbus.com/en/newsroom/press-releases/2026-02-airbus-reports-full-year-fy-2025-results"
+ },
+ "AIR.DE": {
+  "name": "Airbus",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Aircraft and engines": {
+    "Commercial aircraft": 52.577,
+    "Helicopters": 8.972
+   },
+   "Defence": {
+    "Defence and space": 13.4
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.airbus.com/en/newsroom/press-releases/2026-02-airbus-reports-full-year-fy-2025-results"
+ },
+ "SU.PA": {
+  "name": "Schneider Electric",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Electrical equipment and power grids": {
+    "Energy management": 33.13
+   },
+   "Industrial automation": {
+    "": 7.022
+   }
+  },
+  "note": "",
+  "source": "https://www.se.com/ww/en/assets/564/document/528237/release-fy-results-2025.pdf"
+ },
+ "SND.DE": {
+  "name": "Schneider Electric",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Electrical equipment and power grids": {
+    "Energy management": 33.13
+   },
+   "Industrial automation": {
+    "": 7.022
+   }
+  },
+  "note": "",
+  "source": "https://www.se.com/ww/en/assets/564/document/528237/release-fy-results-2025.pdf"
+ },
+ "OR.PA": {
+  "name": "L'Oréal",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cosmetics and personal care": {
+    "Skin and sun care": 16.384,
+    "Make-up": 8.417,
+    "Hair care": 7.711,
+    "Hair colour": 3.35,
+    "Other": 8.19
+   }
+  },
+  "note": "",
+  "source": "https://www.loreal-finance.com/eng/2025-universal-registration-document/en/article/17/"
+ },
+ "LOR.DE": {
+  "name": "L'Oréal",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Cosmetics and personal care": {
+    "Skin and sun care": 16.384,
+    "Make-up": 8.417,
+    "Hair care": 7.711,
+    "Hair colour": 3.35,
+    "Other": 8.19
+   }
+  },
+  "note": "",
+  "source": "https://www.loreal-finance.com/eng/2025-universal-registration-document/en/article/17/"
+ },
+ "DTE.DE": {
+  "name": "Deutsche Telekom",
+  "measure": "segment revenue",
+  "year": "2025",
+  "areas": {
+   "Mobile and fixed-line networks": {
+    "USA (T-Mobile)": 78.097,
+    "Germany": 25.61,
+    "Rest of Europe": 12.652
+   },
+   "IT services and consulting": {
+    "T-Systems": 4.103
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://report.telekom.com/annual-report-2025/management-report/development-of-business-in-the-group/results-of-operations-of-the-group.html"
+ },
+ "AV.L": {
+  "name": "Aviva",
+  "measure": "insurance revenue",
+  "year": "2025",
+  "areas": {
+   "Property and casualty insurance": {
+    "General and health insurance": 16.241
+   },
+   "Life and health insurance": {
+    "Life insurance and annuities": 9.215
+   }
+  },
+  "note": "Without saving and investment products, which aren't insurance revenue.",
+  "source": "https://static.aviva.io/content/dam/aviva-corporate/documents/investors/pdfs/reports/2025/annual-report-and-accounts-2025.pdf"
+ },
+ "AI.PA": {
+  "name": "Air Liquide",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Industrial gases": {
+    "Smaller industrial customers": 12.132,
+    "Large plants": 7.11,
+    "Electronics industry": 2.465
+   },
+   "Medical supplies": {
+    "Medical gases and care at home": 4.378
+   },
+   "Construction and engineering": {
+    "": 0.855
+   }
+  },
+  "note": "",
+  "source": "https://www.airliquide.com/sites/airliquide.com/files/2026-02/air-liquide-pr-fy-2025-with-a-record-performance-and-confident-in-its-transformation-dynamic-air-liquide-confirms-its-growth-outlook.pdf",
+  "also": [
+   "L'Air Liquide"
+  ]
+ },
+ "AIL.DE": {
+  "name": "Air Liquide",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Industrial gases": {
+    "Smaller industrial customers": 12.132,
+    "Large plants": 7.11,
+    "Electronics industry": 2.465
+   },
+   "Medical supplies": {
+    "Medical gases and care at home": 4.378
+   },
+   "Construction and engineering": {
+    "": 0.855
+   }
+  },
+  "note": "",
+  "source": "https://www.airliquide.com/sites/airliquide.com/files/2026-02/air-liquide-pr-fy-2025-with-a-record-performance-and-confident-in-its-transformation-dynamic-air-liquide-confirms-its-growth-outlook.pdf",
+  "also": [
+   "L'Air Liquide"
+  ]
+ },
+ "LIN": {
+  "name": "Linde",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Industrial gases": {
+    "In gas bottles": 11.853,
+    "By tanker lorry": 10.159,
+    "From plants at the customer": 8.083
+   },
+   "Construction and engineering": {
+    "": 2.25
+   },
+   "Other": {
+    "": 1.641
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/0001707925/000114036126017764/ef20071892_ars.pdf"
+ },
+ "LIN.DE": {
+  "name": "Linde",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Industrial gases": {
+    "In gas bottles": 11.853,
+    "By tanker lorry": 10.159,
+    "From plants at the customer": 8.083
+   },
+   "Construction and engineering": {
+    "": 2.25
+   },
+   "Other": {
+    "": 1.641
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/0001707925/000114036126017764/ef20071892_ars.pdf"
+ },
+ "ADS.DE": {
+  "name": "adidas",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Sportswear": {
+    "Shoes": 14.232,
+    "Clothing": 8.764,
+    "Accessories": 1.815
+   }
+  },
+  "note": "",
+  "source": "https://report.adidas-group.com/2025/en/_assets/downloads/financial-review-adidas-ar25.pdf"
+ },
+ "RHM.DE": {
+  "name": "Rheinmetall",
+  "measure": "segment sales",
+  "year": "2025",
+  "areas": {
+   "Defence": {
+    "Military vehicles": 4.992,
+    "Weapons and ammunition": 3.532,
+    "Electronics and air defence": 2.504
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://www.rheinmetall.com/Rheinmetall%20Group/Investor%20Relations/Ver%C3%B6ffentlichungen/2026/GB/Rheinmetall-Annual-Report-2025.pdf"
+ },
+ "ENR.DE": {
+  "name": "Siemens Energy",
+  "measure": "segment revenue",
+  "year": "October 2025 to September 2026",
+  "areas": {
+   "Power plants and turbines": {
+    "Gas turbines and service": 14.5
+   },
+   "Electrical equipment and power grids": {
+    "Power grids": 14.106
+   },
+   "Solar and wind equipment": {
+    "Wind turbines (Siemens Gamesa)": 10.56
+   },
+   "Pumps, valves and compressors": {
+    "Compressors and technology for industry": 5.85
+   }
+  },
+  "note": "Including sales between the segments.",
+  "source": "https://assets.siemens-energy.com/dam/23e549e5-fb37-4db4-99d3-b4ff00539ccb/ER_Q4_26_EN_final-pdf_Original%20file.pdf"
+ },
+ "DHL.DE": {
+  "name": "DHL",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Parcels and freight forwarding": {
+    "Express deliveries abroad": 23.805,
+    "Warehouses for companies": 17.689,
+    "Letters and parcels in Germany": 17.405,
+    "Air and sea freight": 13.452,
+    "Parcels outside Germany": 6.649,
+    "Road freight": 3.85
+   }
+  },
+  "note": "",
+  "source": "https://reporting-hub.group.dhl.com/2025-fy/en/consolidated-financial-statements/notes-to-the-consolidated-financial-statements-of-deutsche-post-ag/income-statement-disclosures/",
+  "also": [
+   "Deutsche Post"
+  ]
+ },
+ "BN.PA": {
+  "name": "Danone",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Dairy products and baby food": {
+    "Dairy and plant-based products": 13.158,
+    "Baby food and medical nutrition": 9.277
+   },
+   "Soft drinks and water": {
+    "Water": 4.848
+   }
+  },
+  "note": "",
+  "source": "https://www.danone.com/content/dam/corp/global/danonecom/investors/en-all-publications/2026/pressreleases/danonepr200226.pdf.coredownload.pdf"
+ },
+ "BSN.DE": {
+  "name": "Danone",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Dairy products and baby food": {
+    "Dairy and plant-based products": 13.158,
+    "Baby food and medical nutrition": 9.277
+   },
+   "Soft drinks and water": {
+    "Water": 4.848
+   }
+  },
+  "note": "",
+  "source": "https://www.danone.com/content/dam/corp/global/danonecom/investors/en-all-publications/2026/pressreleases/danonepr200226.pdf.coredownload.pdf"
+ },
+ "SAF.PA": {
+  "name": "Safran",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Aircraft and engines": {
+    "Engines": 15.668,
+    "Equipment and defence": 12.302,
+    "Cabins and seats": 3.349
+   }
+  },
+  "note": "",
+  "source": "https://www.safran-group.com/pressroom/safran-reports-excellent-financial-performance-2025-and-raises-its-2028-ambitions-2026-02-13"
+ },
+ "RMS.PA": {
+  "name": "Hermès",
+  "measure": "revenue",
+  "year": "2025",
+  "areas": {
+   "Luxury goods": {
+    "Leather goods and saddles": 7.07,
+    "Clothing and accessories": 4.525,
+    "Jewellery and home": 2.055,
+    "Silk and textiles": 0.964
+   },
+   "Watches and jewellery": {
+    "Watches": 0.549
+   },
+   "Cosmetics and personal care": {
+    "Perfume and beauty": 0.489
+   },
+   "Other": {
+    "": 0.349
+   }
+  },
+  "note": "",
+  "source": "https://assets-finance.hermes.com/s3fs-public/node/pdf_file/2026-03/1774265196/20250212_hermes-2025fullyearresultspresentation_en.pdf",
+  "also": [
+   "Hermès International",
+   "Hermès International Société en commandite par actions"
+  ]
+ },
+ "MRK.DE": {
+  "name": "Merck KGaA",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Laboratory equipment and diagnostics": {
+    "Products for laboratories and medicine makers": 8.98
+   },
+   "Other medicines": {
+    "Prescription medicines of all kinds": 8.607
+   },
+   "Specialty chemicals": {
+    "Materials for electronics": 3.515
+   }
+  },
+  "note": "",
+  "source": "https://reports.merckgroup.com/en/annualreport/2025/notes/operating-activities/segment-reporting.html"
+ },
+ "IFX.DE": {
+  "name": "Infineon",
+  "measure": "revenue",
+  "year": "October 2025 to September 2026",
+  "areas": {
+   "Analogue and power chips": {
+    "For cars": 7.672,
+    "For power supplies and sensors": 5.67,
+    "For industry and green energy": 1.703,
+    "For security and networking": 1.308
+   }
+  },
+  "note": "",
+  "source": "https://www.infineon.com/assets/row/public/documents/corporate/investors/annual-reports/2026/2026-annual-report-v01-00-en.pdf"
+ },
+ "TT": {
+  "name": "Trane Technologies",
+  "measure": "rounded shares of revenue, named by the management in October 2025",
+  "year": "2025",
+  "areas": {
+   "Air conditioning and heating": {
+    "For commercial buildings": 70,
+    "For homes": 15
+   },
+   "Refrigeration": {
+    "Cooling for trucks in America": 7
+   },
+   "Other": {
+    "": 8
+   }
+  },
+  "note": "About a third of all revenue is service. Other is what remains, including truck cooling outside America.",
+  "source": "https://s2.q4cdn.com/950394465/files/doc_events/2025/Oct/30/Trane-Technologies-Q3-2025-Earnings-Transcript.pdf"
+ },
+ "CARR": {
+  "name": "Carrier",
+  "measure": "segment sales",
+  "year": "2025",
+  "areas": {
+   "Air conditioning and heating": {
+    "America": 10.47,
+    "Europe": 5.044,
+    "Asia, Middle East and Africa": 3.339
+   },
+   "Refrigeration": {
+    "Cooling for trucks and containers": 2.894
+   }
+  },
+  "note": "Service is 28% of all sales.",
+  "source": "https://ir.carrier.com/news/news-details/2026/Carrier-Reports-2025-Results-and-Announces-2026-Outlook/default.aspx",
+  "also": [
+   "Carrier Global"
+  ]
+ },
+ "LII": {
+  "name": "Lennox",
+  "measure": "sales",
+  "year": "2025",
+  "areas": {
+   "Air conditioning and heating": {
+    "For homes": 3.3434,
+    "For shops, offices and food cooling": 1.8519
+   }
+  },
+  "note": "",
+  "source": "https://www.sec.gov/Archives/edgar/data/0001069202/000106920226000028/lii-20251231.htm",
+  "also": [
+   "Lennox International"
+  ]
+ },
+ "JCI": {
+  "name": "Johnson Controls",
+  "measure": "sales",
+  "year": "October 2025 to September 2026",
+  "areas": {
+   "Air conditioning and building technology": {
+    "Equipment and systems": 17.701,
+    "Service and repairs": 7.965
+   }
+  },
+  "note": "The results don't say how much comes from air conditioning, fire protection and security. The match counts it as half air conditioning, half building technology.",
+  "source": "https://s21.q4cdn.com/502874060/files/doc_news/Johnson-Controls-Reports-Q4-and-FY26-Results-Initiates-FY27-Guidance-2026.pdf",
+  "counts_as": {
+   "Air conditioning and building technology": [
+    "Air conditioning and heating",
+    "Building technology and security"
+   ]
+  },
+  "also": [
+   "Johnson Controls International"
+  ]
+ }
+}

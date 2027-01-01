@@ -1,8 +1,8 @@
-"""Opulesco: pick a company, search for competitors, compare prices and accounts.
+"""Opulesco: search for companies, compare prices and accounts.
 
 Run this file to start the program. It opens the GUI in your browser.
-Needs Python 3.8 or newer and an internet connection. The competitor search and
-the explanations also need Ollama; Local_AI.py explains the setup.
+Needs Python 3.8 or newer and an internet connection. Free questions in the
+search field and the explanations also need Ollama; Local_AI.py explains the setup.
 
 Main.py                starts the program and connects the GUI to the data
 Yahoo_Finance.py       all calls to Yahoo Finance
@@ -13,14 +13,23 @@ Official_Reports.py    accounts from the US regulator SEC, to fill gaps and to c
 Interpretation.py      lets the AI put the key figures into words
 Connection.py          connects the news of a period with the key figures
 Company_Descriptions.py  finds a one-line description of companies in Wikipedia
-Competitor_Search.py   finds competitors, from Same_Industry.py or with the AI
+Smart_Search.py        understands what is typed into the search field
+Competitor_Search.py   asks the AI for companies that fit a request
 Same_Industry.py       finds companies of the same industry in the index lists
 Market_Size.py         calculates the market value of companies
-Business_Match.py      estimates with the AI how much two businesses match
+Business_Areas.py      revenue by business area, for the pie charts
+Area_Groups.py         sorts medicines and other products into broad business areas
+Business_Match.py      estimates how much two businesses match
+Business_Categories.py  the fixed list of broad business areas
 Period_Analysis.py     finds and explains the key dates of a selected period
 Market_Indexes.py      chooses the index the companies are compared with
 News_Search.py         finds news articles
 Local_AI.py            talks to the AI on this computer (Ollama)
+Portfolio.py           keeps your portfolios in a file on this computer
+Portfolio.js           the Portfolio view in the browser
+Share_Events.js        free shares, splits and the list of spin-offs
+Spin_Off_Check.py      looks for spin-offs that are missing in that list
+Tax.js                 tax rules for dividends and sales (Germany, United Kingdom)
 GUI.html               what you see in the browser
 Opulesco.svg, .ico     the icon in the program, and for a Windows shortcut
 """
@@ -31,6 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
+import Business_Areas
 import Business_Match
 import Company_Descriptions
 import Competitor_Search
@@ -42,11 +52,17 @@ import Local_AI
 import Market_Indexes
 import Official_Reports
 import Period_Analysis
+import Portfolio
+import Smart_Search
+import Spin_Off_Check
 import Yahoo_Finance
 
 FOLDER = Path(__file__).resolve().parent
 HOST = "127.0.0.1"  # reachable from this computer only
-ICONS = {"/Opulesco.svg": "image/svg+xml", "/Opulesco.ico": "image/x-icon"}
+OTHER_FILES = {"/Opulesco.svg": "image/svg+xml", "/Opulesco.ico": "image/x-icon",
+               "/Portfolio.js": "text/javascript; charset=utf-8", "/Tax.js": "text/javascript; charset=utf-8",
+               "/Share_Events.js": "text/javascript; charset=utf-8"}
+MOST_BYTES = 5_000_000  # in what the GUI sends to be saved
 PORTS = range(8765, 8785)  # the first free one is used
 
 
@@ -63,6 +79,13 @@ def answer_question(args):
     return Interpretation.answer(
         args.get("question", ""), json.loads(args.get("companies", "[]")),
         args.get("background", ""), json.loads(args.get("history", "[]")))
+
+
+def refresh(args):
+    """Forget Yahoo's answers, so that everything is asked again."""
+    Yahoo_Finance.forget()
+    Spin_Off_Check.forget()
+    return {}
 
 
 def stop_ai(args):
@@ -85,8 +108,16 @@ DATA_REQUESTS = {
         args.get("index", ""), json.loads(args.get("companies", "[]"))),
     "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
     "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
+    "/api/securities": lambda args: Yahoo_Finance.search_companies(args.get("q", ""), funds=True),
+    "/api/profile": lambda args: Yahoo_Finance.get_profile(args.get("symbol", ""), args.get("name", "")),
+    "/api/splits": lambda args: Yahoo_Finance.get_splits(args.get("symbol", "")),
+    "/api/refresh": refresh,
+    "/api/spin_offs_own": lambda args: Spin_Off_Check.own_spins(),
+    "/api/spin_offs": lambda args: Spin_Off_Check.check(
+        args["symbol"], args["name"], args.get("other", ""), args["since"]),
+    "/api/portfolios": lambda args: Portfolio.load(),
     "/api/descriptions": lambda args: Company_Descriptions.describe(json.loads(args.get("companies", "[]"))),
-    "/api/competitors": lambda args: Competitor_Search.find_competitors(
+    "/api/find": lambda args: Smart_Search.find(
         args.get("request", ""), json.loads(args.get("company", "{}"))),
     "/api/competitors_ai": lambda args: Competitor_Search.ask_ai(
         args.get("request", ""), args.get("company", ""), json.loads(args.get("known", "[]")),
@@ -94,6 +125,8 @@ DATA_REQUESTS = {
     "/api/cross_check": lambda args: Official_Reports.cross_check(args["symbol"], args.get("name", "")),
     "/api/business_match": lambda args: Business_Match.compare(
         json.loads(args.get("company", "{}")), json.loads(args.get("base", "{}"))),
+    "/api/business_areas": lambda args: Business_Areas.get_areas(
+        {"symbol": args["symbol"], "name": args.get("name", ""), "industry": args.get("industry", "")}),
     "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
         args.get("symbols", "").split(","), args.get("start", ""), args.get("end", ""),
         json.loads(args.get("names", "{}"))),
@@ -107,7 +140,7 @@ DATA_REQUESTS = {
 # Problems that are shown to the user in plain words
 KNOWN_PROBLEMS = (
     Official_Reports.ReportError, Yahoo_Finance.YahooError, Competitor_Search.SearchError,
-    Local_AI.AIError, Period_Analysis.PeriodError,
+    Local_AI.AIError, Period_Analysis.PeriodError, Portfolio.PortfolioError,
     Interpretation.InterpretationError, Connection.ConnectionProblem)
 
 
@@ -122,8 +155,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == "/":
             return self.send(200, (FOLDER / "GUI.html").read_bytes(), "text/html; charset=utf-8")
-        if url.path in ICONS:
-            return self.send(200, (FOLDER / url.path[1:]).read_bytes(), ICONS[url.path])
+        if url.path in OTHER_FILES:
+            return self.send(200, (FOLDER / url.path[1:]).read_bytes(), OTHER_FILES[url.path])
         if url.path not in DATA_REQUESTS:
             return self.send_json(404, {"error": "Not found"})
         args = dict(parse_qsl(url.query))
@@ -134,6 +167,31 @@ class RequestHandler(BaseHTTPRequestHandler):
         except KNOWN_PROBLEMS as error:
             self.send_json(502, {"error": str(error)})
         except (KeyError, ValueError):
+            self.send_json(400, {"error": "Something in this request was missing or unreadable."})
+
+    def do_POST(self):
+        """Save the portfolios. Only the GUI itself may do that, not another website open in the browser."""
+        host = self.headers.get("Host") or ""
+        if (host.split(":")[0] not in (HOST, "localhost") or self.headers.get("Origin") != "http://" + host
+                or self.headers.get("Content-Type") != "application/json"):
+            return self.send_json(403, {"error": "Not allowed"})
+        if self.path not in ("/api/portfolios", "/api/spin_offs_checked", "/api/spin_offs_own"):
+            return self.send_json(404, {"error": "Not found"})
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            if not 0 < length <= MOST_BYTES:
+                return self.send_json(413, {"error": "That is too much to save at once."})
+            content = json.loads(self.rfile.read(length))
+            if self.path == "/api/spin_offs_checked":
+                return self.send_json(200, Spin_Off_Check.mark_checked(list(content["keys"])))
+            if self.path == "/api/spin_offs_own":
+                return self.send_json(200, Spin_Off_Check.change_spins(content))
+            self.send_json(200, Portfolio.save(content))
+        except Portfolio.PortfolioError as error:
+            self.send_json(409, {"error": str(error)})
+        except OSError as error:
+            self.send_json(409, {"error": "Not saved (%s)." % error.strerror})
+        except (KeyError, ValueError, TypeError, AttributeError):
             self.send_json(400, {"error": "Something in this request was missing or unreadable."})
 
     def send_json(self, status, content):
@@ -170,7 +228,7 @@ def start_server():
 
 
 def main():
-    for name in ("GUI.html", "Opulesco.svg", "Opulesco.ico"):
+    for name in ("GUI.html", "Portfolio.js", "Tax.js", "Share_Events.js", "Opulesco.svg", "Opulesco.ico"):
         if not (FOLDER / name).exists():
             input(name + " is missing. Keep all files in the same folder. Press Enter to close.")
             return

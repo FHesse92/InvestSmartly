@@ -61,12 +61,582 @@
       body:not(.fund) #fund {
         display: none;
       }
-      #fund h2 {
+      /* Portfolio view */
+      body.port :is(.prices, #fxBox, #reset),
+      body:not(.port) #port,
+      #port [hidden],
+      #port.none .full,
+      #port:not(.none) #pEmpty,
+      #port.broken {
+        display: none;
+      }
+      #port h2 {
+        font-size: 15.5px;
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      .pHead,
+      #pEachRow {
+        justify-content: space-between;
+        margin-bottom: 4px;
+      }
+      #port .pHead h2 {
+        margin: 0;
+      }
+      .pSpin {
+        margin: 12px 0;
+      }
+      .pSpin ul {
+        list-style: none;
+        margin: 4px 0 0;
+        padding: 0;
+      }
+      .pSpin li {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+        gap: 10px;
+        margin: 5px 0;
+      }
+      .pSpin li.done {
+        opacity: 0.55;
+      }
+      .pSpin .pTag.dim {
+        font-weight: 400;
+      }
+      #pSpinForm summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      #port #pSpinForm label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #pSpinForm select {
+        max-width: 240px;
+      }
+      #pSpinForm input[type="text"] {
+        width: 210px;
+      }
+      #port #pSpinForm :is(#sNew, #sPer) {
+        width: 56px;
+      }
+      #sHits {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      .pSpin button,
+      #pSpinDone,
+      #pSpinTop button {
+        min-height: 0;
+        padding: 4px 9px;
+        font-size: 14px;
+      }
+      .pTools {
+        gap: 8px;
+      }
+      .pFind {
+        font: inherit;
+        font-size: 14px;
+        width: 190px;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 9px;
+      }
+      #port td.pNone {
+        text-align: left;
+        padding: 14px 8px;
+      }
+      #pHelp:has(.pMath) {
+        width: 500px;
+      }
+      .pMath {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3px 14px;
+        margin: 8px 0;
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--acc) 9%, transparent);
+      }
+      .pMath dd {
+        margin: 0;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #pCollapse,
+      #pReset {
+        min-height: 0;
+        padding: 4px 9px;
+        font-size: 14px;
+      }
+      :is(#pCollapse, #pReset):disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      #pSums,
+      #pTableBox {
+        margin-bottom: 20px;
+      }
+      #port p {
+        font-size: 14px;
+        margin: 8px 0;
+        max-width: 90ch;
+      }
+      #port .dim {
+        font-size: 14px;
+      }
+      #pNote:empty,
+      #pResult:empty,
+      #pWarn:empty {
+        display: none;
+      }
+      #port .bad {
+        color: light-dark(#b3261e, #ff9a92);
+      }
+      #port .up {
+        color: light-dark(#0f6b36, #7fd3a0);
+      }
+      #port .down {
+        color: light-dark(#b3261e, #ff9a92);
+      }
+      #pSettings {
+        margin-top: 12px;
+        gap: 8px 18px;
+      }
+      #pBar {
+        margin-bottom: 12px;
+        justify-content: space-between;
+        gap: 8px 18px;
+      }
+      #pSums {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        gap: 14px 18px;
+      }
+      #pSums div {
+        display: grid;
+        align-content: start;
+      }
+      #pSums span {
+        font-size: 14px;
+      }
+      #pSums b {
         font-size: 19px;
+        font-variant-numeric: tabular-nums;
+      }
+      #port select {
+        font: inherit;
+        color: inherit;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 10px;
+        min-height: 38px;
+      }
+      #port form {
+        display: grid;
+        gap: 10px;
+      }
+      #pFields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px 14px;
+        max-width: 760px;
+      }
+      #port form label {
+        font-size: 14px;
+        display: grid;
+        gap: 4px;
+      }
+      #port input[type="date"] {
+        width: 100%;
+      }
+      #pFindBox,
+      #pNameForm label {
+        max-width: 480px;
+      }
+      #pPicked {
+        font-weight: 700;
+        font-size: 14px;
+      }
+      #pHits {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        max-width: 480px;
+        max-height: 300px;
+        overflow: auto;
+      }
+      #pHits:empty {
+        display: none;
+      }
+      #pHits button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-radius: 0;
+      }
+      #pHits button:is(:hover, :focus) {
+        background: var(--side);
+      }
+      #pHits > small {
+        display: block;
+        padding: 8px 10px;
+      }
+      #pSums.many {
+        grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      }
+      #port .explained,
+      #port .explained button {
+        cursor: help;
+      }
+      #pSums .explained span {
+        text-decoration: underline dotted;
+        text-underline-offset: 4px;
+        justify-self: start;
+      }
+      #pHelp {
+        position: fixed;
+        z-index: 20;
+        width: 340px;
+        max-width: calc(100vw - 16px);
+        padding: 10px 12px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        box-shadow: 0 4px 14px #0003;
+        pointer-events: none;
+        font-size: 14px;
+      }
+      #pHelp {
+        transform-origin: 0 0;
+      }
+      #pTabs [aria-pressed="true"] {
+        font-weight: 700;
+      }
+      #port #pRate {
+        width: 70px;
+      }
+      #port {
+        --bad: light-dark(#b3261e, #ff9a92);
+      }
+      #pHelp.wide {
+        width: 660px;
+      }
+      .pPies {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 0 24px;
+      }
+      .pPie {
+        display: block;
+        width: 130px;
+        height: 130px;
+        margin: 6px auto 8px;
+      }
+      .pPies ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .pPies li {
+        display: flex;
+        gap: 8px;
+        margin-top: 5px;
+      }
+      .pPies li i {
+        flex: none;
+        margin: 4px 0 0;
+      }
+      .pPies li > span {
+        flex: 1;
+      }
+      .pPart {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .pPies small {
+        display: block;
+        line-height: 1.3;
+      }
+      #pHelp.side {
+        width: 940px;
+      }
+      #pHelp.side .pPies > div {
+        display: grid;
+        grid-template-columns: 130px 1fr;
+        gap: 0 16px;
+        align-items: start;
+        align-content: start;
+      }
+      #pHelp.side .pBarTitle {
+        grid-column: 1 / -1;
+      }
+      #pHelp.tight .pPies small {
+        display: none;
+      }
+      #pTaxBox .row {
+        gap: 8px 18px;
+      }
+      #port #pTaxNote {
+        margin-bottom: 0;
+      }
+      .pBars {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: 4px;
+      }
+      .pBars text {
+        font-size: 11px;
+        fill: var(--ink);
+      }
+      /* Shares that weren't bought: green-blue for free shares and splits, violet for spin-offs */
+      #port {
+        --extra: light-dark(#0b6a8a, #7fd0ea);
+        --spin: light-dark(#7a3fa0, #d3a9f0);
+        --ask: light-dark(#8a5a00, #f0c060);
+      }
+      #port .extra {
+        --tone: var(--extra);
+      }
+      #port .spin {
+        --tone: var(--spin);
+      }
+      #port .ask {
+        --tone: var(--ask);
+      }
+      #port .pTag {
+        display: block;
+        width: fit-content;
+        color: var(--tone);
+        font-style: normal;
+        font-weight: 700;
+      }
+      #port .pSwap {
+        margin-top: 8px;
+      }
+      #port .pSwap input {
+        width: 320px;
+        max-width: 100%;
+        margin-top: 6px;
+      }
+      #port .pSwap > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      #port #pHelp .pBarTitle {
+        font-weight: 700;
+        margin-top: 10px;
+      }
+      #pHelp b {
+        font-size: 15.5px;
+      }
+      #port #pHelp p {
+        margin: 5px 0 0;
+      }
+      .pPlot {
+        position: relative;
+        height: 340px;
+        margin-top: 10px;
+      }
+      .pTip {
+        position: absolute;
+        top: 8px;
+        pointer-events: none;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 11px;
+        font-size: 13px;
+        box-shadow: 0 3px 12px #0003;
+        white-space: nowrap;
+      }
+      .pTip div {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .pTip b {
+        margin-left: auto;
+        padding-left: 14px;
+      }
+      .pKey {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      .pKey i.k {
+        vertical-align: -1px;
+      }
+      #pCompaniesKey {
+        gap: 6px;
+      }
+      #pCompaniesKey button {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        min-height: 0;
+        padding: 4px 10px;
+        font-size: 14px;
+        color: var(--ink);
+        background: var(--bg);
+        border-color: var(--line);
+      }
+      #pCompaniesKey button[aria-pressed="true"] {
+        color: var(--bg);
+        background: var(--acc);
+        border-color: var(--acc);
+      }
+      #pCompaniesKey button[aria-pressed="true"] i {
+        outline: 1.5px solid var(--bg);
+      }
+      #pCompaniesKey.fixed button[aria-pressed="false"] {
+        opacity: 0.45;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) {
+        margin-top: 0;
+        font-size: 14px;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) th {
+        vertical-align: top;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) th button {
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-weight: 700;
+        text-align: inherit;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) small {
+        display: block;
+        font-weight: 400;
+        white-space: nowrap;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) :is(.up, .down) small {
+        color: inherit;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) .who {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        min-width: 190px;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) .fold {
+        min-height: 0;
+        padding: 2px 5px;
+        border: 0;
+        background: none;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) .who i {
+        margin: 0;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) .spark {
+        width: 90px;
+        height: 34px;
+        margin-left: auto;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) .weight {
+        background: linear-gradient(var(--acc), var(--acc)) no-repeat right bottom / var(--weight) 3px;
+      }
+      #port :is(#pTable, #pSold, #pMoves, #pDividends) tfoot td {
+        font-weight: 700;
+        border: 0;
+        border-top: 2px solid var(--line);
+      }
+      #pSold td button,
+      #pTable .act button {
+        min-height: 0;
+        padding: 4px 10px;
+        font-size: 14px;
+      }
+      #port #pMoves td:nth-child(-n + 3),
+      #port #pMoves th:nth-child(-n + 3) {
+        text-align: left;
+      }
+      #pMoves td:first-child {
+        white-space: nowrap;
+      }
+      /* DEBUG */
+      #pDebugText {
+        max-height: 70vh;
+        overflow: auto;
+        margin: 10px 0 0;
+        font:
+          13px/1.5 Consolas,
+          monospace;
+      }
+      #pMovesAll {
+        margin-top: 10px;
+      }
+      #pSold td:last-child {
+        white-space: nowrap;
+      }
+      #port .more td {
+        text-align: left;
+        padding: 4px 8px 14px 46px;
+      }
+      #port .more ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #port .more li {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        margin: 6px 0;
+      }
+      #port .more button {
+        min-height: 0;
+        padding: 4px 10px;
+        font-size: 14px;
+      }
+      /* One line for each purchase: words, curve, gain, buttons */
+      #pTable .more ul {
+        display: grid;
+        /* The opened rows must not make the table wider */
+        width: 0;
+        min-width: 100%;
+        grid-template-columns: fit-content(460px) 90px auto minmax(140px, 1fr);
+        gap: 8px 16px;
+        align-items: center;
+        justify-content: start;
+        margin: 6px 0;
+      }
+      #pTable .more li {
+        display: contents;
+      }
+      #pTable .more .pDo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      #fund h2 {
+        font-size: 15.5px;
+        font-weight: 700;
         margin: 28px 0 10px;
       }
       #scen h2 {
-        font-size: 17px;
+        font-size: 15.5px;
+        font-weight: 700;
         margin: 26px 0 6px;
       }
       #scen h4 {
@@ -90,11 +660,17 @@
       #sPickBox[hidden] {
         display: none;
       }
+      #sBand {
+        font-size: 14px;
+        font-style: italic;
+        margin-bottom: 0;
+      }
       #sGuide {
-        background: var(--bg);
-        border-radius: 6px;
-        padding: 10px 16px;
-        margin: 4px 0 14px;
+        font-size: 14px;
+      }
+      #sGuide summary {
+        font-size: 15.5px;
+        font-weight: 700;
       }
       #scen li {
         margin: 4px 0;
@@ -153,40 +729,19 @@
       body.empty #risk {
         display: none;
       }
-      /* The three calculations, each on its own shade of green */
-      #scen .green1,
-      #scen .green2,
-      #scen .green3 {
-        border-radius: 10px;
-        padding: 14px 18px;
-        margin: 16px 0;
-      }
-      #scen .green1 {
-        background: light-dark(#dcf3e2, #17291e);
-      }
-      #scen .green2 {
-        background: light-dark(#c3e6cd, #1e3a29);
-      }
-      #scen .green3 {
-        background: light-dark(#a9d8b7, #274b35);
-      }
       #scen section h2 {
         margin-top: 0;
       }
-      #scen section,
-      #sHow {
-        --line: light-dark(#8fbd9d, #4d6f59); /* table lines must show on the darker greens */
-        --dim: light-dark(#37483d, #b4c8bb);
+      #sHow,
+      #sHow p {
+        font-size: 14px;
+      }
+      #sHow summary {
+        font-size: 15.5px;
+        font-weight: 700;
       }
       #scen .ask {
-        background: var(--bg);
-        border-radius: 6px;
-        padding: 4px 16px 12px;
-        margin: 12px 0;
-      }
-      #sHow .big {
-        font-size: 17px;
-        font-weight: 700;
+        margin: 18px 0;
       }
       #scen .ask .eq {
         margin: 6px 0;
@@ -197,9 +752,39 @@
         white-space: normal;
       }
       #sAsk,
-      #sNeed,
+      #sNeed {
+        max-width: 760px;
+      }
+      #sTarget {
+        font-size: 14px;
+      }
+      #sAsk th,
+      #sNeed th {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      #scen #sTarget h2,
+      #scen #sGiven h2 {
+        font-size: 15.5px;
+        font-weight: 700;
+      }
+      #sPast,
+      #sNote,
+      #sForm .dim {
+        font-size: 14px;
+      }
+      #sForm .dim {
+        font-style: italic;
+      }
       #sForm {
         max-width: 760px;
+        font-size: 14px;
+      }
+      #sForm th {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--ink);
       }
       #sForm input,
       #sWant {
@@ -215,7 +800,7 @@
         margin: 10px 0;
       }
       #risk h2 {
-        font-size: 15px;
+        font-size: 15.5px;
         font-weight: 700;
         margin: 24px 0 4px;
       }
@@ -262,6 +847,8 @@
       #indexAbout .what {
         display: block;
       }
+      #risk .fine,
+      #indexAbout .fine,
       #indexAbout .about,
       #indexAbout .about small {
         font-size: 14px;
@@ -414,9 +1001,11 @@
         font-size: 13px;
       }
       #fNotes p {
+        font-size: 14px;
         margin: 8px 0 0;
       }
       #fBarsNote {
+        font-size: 14px;
         margin: 12px 0 0;
       }
       #fBars {
@@ -507,7 +1096,8 @@
         display: none;
       }
       #why h2 {
-        font-size: 17px;
+        font-size: 15.5px;
+        font-weight: 700;
         margin: 0;
       }
       #why header {
@@ -593,6 +1183,10 @@
         font-weight: 600;
         margin: 6px 0 0;
       }
+      aside label.h {
+        font-size: 15.5px;
+        font-weight: 700;
+      }
       #aiAsk label.h {
         font-size: 15px;
         font-weight: 700;
@@ -632,7 +1226,7 @@
       }
       .hit {
         display: grid;
-        grid-template-columns: 1fr auto; /* company, "+ Add", and the link below */
+        grid-template-columns: 1fr; /* company, and the link below */
       }
       .hit + .hit {
         border-top: 1px solid var(--line);
@@ -668,11 +1262,6 @@
         min-width: 0;
         white-space: normal;
         color: var(--ink);
-      }
-      .hit button + button {
-        flex: none;
-        width: auto !important;
-        color: var(--acc);
       }
       #peers span small {
         display: block;
@@ -796,11 +1385,71 @@
         font-size: 14px;
       }
       #match b {
+        font-weight: 700;
+      }
+      #match > b {
         display: block;
-        font-size: 16px;
+        font-size: 15.5px;
+      }
+      #match .fine {
+        font-size: 14px;
       }
       #match div {
         margin-top: 5px;
+      }
+      #match.pies {
+        width: 640px;
+      }
+      #match .revenue {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+      }
+      #match .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 18px;
+      }
+      #match .pair.one {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      #match .pair svg {
+        display: block;
+        width: 110px;
+        height: 110px;
+        margin: 8px 0;
+      }
+      #match .pair li {
+        display: flex;
+        gap: 7px;
+        align-items: baseline;
+        margin: 3px 0;
+      }
+      #match .pair li.parts {
+        display: block;
+        font-size: 14px;
+        margin: -2px 0 5px 17px;
+      }
+      #match .pair li[hidden] {
+        display: none;
+      }
+      #match .pair ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      #match .pair li i {
+        flex: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+      }
+      #match .pair li span {
+        min-width: 0;
+      }
+      #match .pair li span:last-child {
+        flex: none;
+        margin-left: auto;
       }
       #peers label:hover {
         background: var(--bg);
@@ -931,12 +1580,16 @@
   <body>
     <aside>
       <div id="brand"><img src="/Opulesco.svg" alt="" width="52" height="52" /> Opulesco</div>
-      <label class="h" for="q">1. Choose a company</label>
-      <input id="q" type="text" autocomplete="off" placeholder="Type a name, e.g. Trane" />
-      <div id="hits"></div>
       <form id="ask">
-        <label class="h" for="want">2. Search for companies to compare</label>
-        <textarea id="want" rows="2" maxlength="300"></textarea>
+        <label class="h" for="q">Select companies</label>
+        <textarea
+          id="q"
+          rows="2"
+          maxlength="300"
+          autocomplete="off"
+          placeholder="Choose companies"
+        ></textarea>
+        <div id="hits"></div>
         <div class="row">
           <button id="go">Search</button>
           <button id="goAI" type="button" hidden>Ask the AI for more</button>
@@ -947,7 +1600,12 @@
       <div class="row" id="matchBar" hidden>
         <small id="matchNote" role="status"></small><button id="matchStop">Stop</button>
       </div>
-      <div class="row" id="picked"><small id="cnt"></small><button id="clr">Clear all</button></div>
+      <div class="row" id="picked">
+        <small id="cnt"></small
+        ><button id="clr" title="Removes all companies, resets the chart settings and returns to Share price">
+          Clear all
+        </button>
+      </div>
       <div id="peers"></div>
       <div id="match" role="tooltip" hidden></div>
     </aside>
@@ -956,9 +1614,9 @@
       <div class="dim" id="sub"></div>
       <div class="row" id="bar">
         <div class="seg" id="view">
-          <button data-v="idx">Compare growth</button><button data-v="price">Share price</button
+          <button data-v="price">Share price</button><button data-v="idx">Compare growth</button
           ><button data-v="risk">Risk</button><button data-v="fund">Fundamentals</button
-          ><button data-v="scen">Scenarios</button>
+          ><button data-v="scen">Scenarios</button><button data-v="port">Portfolio</button>
         </div>
         <div class="seg prices" id="rng"></div>
         <label class="row prices">From <input type="date" id="from" min="1970-01-01" /></label>
@@ -966,7 +1624,7 @@
         <label class="row" id="fxBox"><input type="checkbox" id="fx" /> Convert to euro</label>
         <label class="row prices" id="logBox"><input type="checkbox" id="log" /> Log scale</label>
         <label class="row prices" id="indexBox"><input type="checkbox" id="index" /> Show index</label>
-        <button id="reset" title="Clears all companies and settings">Reset</button>
+        <button id="reset" title="Resets the chart settings. The companies stay.">Reset</button>
       </div>
       <div id="msg" class="dim" role="status"></div>
       <div id="err" role="alert"></div>
@@ -1007,6 +1665,252 @@
         </section>
       </div>
       <div id="indexAbout" class="panel prices"></div>
+      <div id="port">
+        <div class="row" id="pBar">
+          <div class="seg" id="pTabs"></div>
+          <div class="row">
+            <button id="pNew">New portfolio</button><button id="pRename">Rename</button
+            ><button id="pDelete">Delete</button><button id="pImport">Import file</button
+            ><button id="pExport">Export file</button>
+            <input type="file" id="pFile" accept=".csv,.txt,.tsv" hidden />
+          </div>
+        </div>
+        <p id="pNote" role="status"></p>
+        <p id="pSpinTop" role="status" hidden></p>
+        <form class="panel" id="pNameForm" hidden>
+          <label
+            >Name of the portfolio <input type="text" id="pName" maxlength="60" autocomplete="off"
+          /></label>
+          <div class="row">
+            <button id="pNameGo">Create</button><button type="button" id="pNameCancel">Cancel</button>
+          </div>
+        </form>
+        <p id="pEmpty"></p>
+        <div class="row">
+          <button
+            id="pRefresh"
+            title="Reads your saved file again, gets new prices and checks every entry for share splits, free shares and spin-offs"
+          >
+            Refresh</button
+          ><button id="pAdd">Add a purchase</button><button id="pCompare">Compare these companies</button
+          ><button id="pDebug">Debug</button>
+        </div>
+        <!-- DEBUG START: remove together with the button pDebug -->
+        <section class="panel" id="pDebugBox" hidden>
+          <h2>Debug: the calculation of every entry</h2>
+          <button id="pDebugCopy">Copy</button>
+          <pre id="pDebugText"></pre>
+        </section>
+        <!-- DEBUG END -->
+        <form class="panel" id="pForm" hidden>
+          <h2 id="pFormTitle"></h2>
+          <label id="pFindBox"
+            >Company or ETF (name or ISIN) <input type="text" id="pFind" maxlength="60" autocomplete="off"
+          /></label>
+          <div id="pHits"></div>
+          <div id="pPicked"></div>
+          <div id="pFields">
+            <label>Shares <input type="text" id="pShares" inputmode="decimal" autocomplete="off" /></label>
+            <label
+              ><span id="pDateName">Buy date</span> <input type="date" id="pDate" min="1970-01-01"
+            /></label>
+            <label
+              ><span id="pPriceName">Buy price per share in EUR</span>
+              <input type="text" id="pPrice" inputmode="decimal" autocomplete="off"
+            /></label>
+            <label
+              >Costs in EUR (optional) <input type="text" id="pCosts" inputmode="decimal" autocomplete="off"
+            /></label>
+          </div>
+          <div class="row">
+            <span class="dim" id="pCheck"></span><button type="button" id="pAll" hidden>All shares</button
+            ><button type="button" id="pUse" hidden>Use this price</button>
+          </div>
+          <div class="row">
+            <button id="pSell">Save</button><button type="button" id="pCancel">Cancel</button>
+          </div>
+        </form>
+        <div class="row full" id="pSettings">
+          <div class="seg" id="pRange"></div>
+          <label class="row"><input type="checkbox" id="pDiv" /> Include dividends</label>
+        </div>
+        <section class="panel full" id="pTaxBox">
+          <h2>Tax Options</h2>
+          <div class="row">
+            <label class="row"
+              >Tax system
+              <select id="pTax">
+                <option value="none">No tax</option>
+                <option value="de">Germany</option>
+                <option value="uk">United Kingdom</option>
+                <option value="own">Own rate</option>
+              </select></label
+            >
+            <div class="row" id="pTaxMore">
+              <label class="row" data-country="de"
+                >Church tax
+                <select id="pChurch">
+                  <option value="0">none</option>
+                  <option value="8">8% (Bavaria, Baden-Württemberg)</option>
+                  <option value="9">9% (other states)</option>
+                </select></label
+              >
+              <label class="row" data-country="de"
+                >Tax-free allowance
+                <select id="pAllowance">
+                  <option value="single">1,000 EUR (single)</option>
+                  <option value="couple">2,000 EUR (couple)</option>
+                  <option value="none">none</option>
+                </select></label
+              >
+              <label class="row" data-country="uk"
+                >Income tax band
+                <select id="pBand">
+                  <option value="basic">basic rate</option>
+                  <option value="higher">higher rate</option>
+                  <option value="additional">additional rate</option>
+                </select></label
+              >
+              <label class="row" data-country="own"
+                >Rate in % <input type="text" id="pRate" inputmode="decimal" autocomplete="off"
+              /></label>
+            </div>
+          </div>
+          <p class="dim fine" id="pTaxNote"></p>
+        </section>
+        <section class="panel full">
+          <h2>Portfolio Summary</h2>
+          <div id="pSums"></div>
+          <div class="row">
+            <div class="seg" id="pMode">
+              <button data-m="value">Value in EUR</button><button data-m="gain">Gain in EUR</button
+              ><button data-m="growth">Share performance in %</button>
+            </div>
+            <label class="row"
+              >Compare with
+              <select id="pIndex"></select
+            ></label>
+          </div>
+          <p id="pWarn" class="bad" role="status"></p>
+          <div class="pPlot" id="pWhole">
+            <svg role="img" aria-label="Curve of the whole portfolio"></svg>
+            <div class="pTip" hidden></div>
+          </div>
+          <div class="pKey" id="pWholeKey"></div>
+          <p id="pResult"></p>
+          <p class="dim fine" id="pWholeNote"></p>
+        </section>
+        <section class="panel full">
+          <div class="row pHead" id="pTableHead">
+            <h2>Individual companies</h2>
+            <span class="row pTools"
+              ><input
+                type="search"
+                class="pFind"
+                id="pFindTable"
+                placeholder="Search company"
+                aria-label="Search company in Individual companies"
+              /><button id="pCollapse" title="Closes all opened companies in the table">
+                Collapse all
+              </button></span
+            >
+          </div>
+          <div id="pTableBox">
+            <div class="scroll"><table id="pTable"></table></div>
+          </div>
+          <div class="row" id="pEachRow">
+            <div class="seg" id="pEach">
+              <button data-m="growth">Gain since purchase in %</button
+              ><button data-m="value">Value in EUR</button>
+            </div>
+            <button id="pReset" title="Brings back all curves" disabled>Reset</button>
+          </div>
+          <div class="pPlot" id="pCompanies">
+            <svg role="img" aria-label="Curves of the companies"></svg>
+            <div class="pTip" hidden></div>
+          </div>
+          <div class="pKey" id="pCompaniesKey"></div>
+          <p class="dim fine" id="pCompaniesNote"></p>
+        </section>
+        <section class="panel full" id="pDividendsBox">
+          <div class="row pHead">
+            <h2>Dividends</h2>
+            <input
+              type="search"
+              class="pFind"
+              id="pFindDividends"
+              placeholder="Search company"
+              aria-label="Search company in Dividends"
+            />
+          </div>
+          <div class="scroll"><table id="pDividends"></table></div>
+          <p class="dim fine" id="pDividendsNote"></p>
+        </section>
+        <section class="panel full" id="pSoldBox">
+          <div class="row pHead">
+            <h2>Sold</h2>
+            <input
+              type="search"
+              class="pFind"
+              id="pFindSold"
+              placeholder="Search company"
+              aria-label="Search company in Sold"
+            />
+          </div>
+          <div class="scroll"><table id="pSold"></table></div>
+        </section>
+        <section class="panel full" id="pMovesBox">
+          <div class="row pHead">
+            <h2>Transactions</h2>
+            <input
+              type="search"
+              class="pFind"
+              id="pFindMoves"
+              placeholder="Search company"
+              aria-label="Search company in Transactions"
+            />
+          </div>
+          <p id="pMovesSum"></p>
+          <div class="scroll"><table id="pMoves"></table></div>
+          <button id="pMovesAll" hidden></button>
+        </section>
+        <section class="panel full" id="pSpinBox" hidden>
+          <h2>Spin-off check</h2>
+          <p id="pSpinState" role="status"></p>
+          <div id="pSpinList"></div>
+          <button id="pSpinDone" hidden></button>
+          <div class="pSpin" id="pSpinMine"></div>
+          <details class="pSpin" id="pSpinForm">
+            <summary>Add a spin-off yourself</summary>
+            <p>
+              The new shares then appear like Veralto: with part of the cost, their own curve and dividends.
+            </p>
+            <div class="row">
+              <label
+                >You owned
+                <select id="sOld"></select
+              ></label>
+              <label
+                >New company
+                <input type="text" id="sFind" placeholder="Name, symbol or ISIN" autocomplete="off"
+              /></label>
+              <label>You got <input type="text" id="sNew" value="1" inputmode="decimal" /></label>
+              <label>for every <input type="text" id="sPer" inputmode="decimal" /> old shares</label>
+              <label>on <input type="date" id="sDate" /></label>
+              <button id="sAdd">Add</button>
+            </div>
+            <div id="sHits"></div>
+            <p id="sNote" role="status"></p>
+          </details>
+          <p class="dim fine">
+            Opulesco compares prices at two exchanges, prices it remembers and the prices you paid, and it
+            searches US filings and news headlines. None of this is certain. If a US filing and the prices
+            agree, the new shares are added automatically.
+          </p>
+        </section>
+        <p class="dim fine" id="pWhere"></p>
+        <div id="pHelp" role="tooltip" hidden></div>
+      </div>
       <div id="fund">
         <div class="row">
           <button id="aiGo">AI interpretation</button>
@@ -1027,8 +1931,8 @@
         </form>
         <section class="panel" id="fBox" aria-label="Key figures">
           <div id="fTable" class="scroll"></div>
+          <div id="fNotes" class="dim fine"></div>
         </section>
-        <div id="fNotes" class="dim fine"></div>
         <section class="panel" id="checkBox" aria-label="Check with official filings"></section>
         <section class="panel" id="todayBox">
           <h2>Compared today</h2>
@@ -1056,7 +1960,7 @@
         </section>
       </div>
       <div id="scen">
-        <details id="sGuide">
+        <details id="sGuide" class="panel">
           <summary>How to use this view</summary>
           <p>
             Nobody can know the future price. But you can ask: <b>what would the share be worth if…?</b> A
@@ -1081,35 +1985,37 @@
             only 165, although the company earns more.
           </p>
         </details>
-        <div class="row">
-          <label id="sPickBox" class="row"
-            >Company
-            <select id="sPick"></select
-          ></label>
-          <label class="row"
-            >Look ahead
-            <select id="sYears">
-              <option value="1">1 year</option>
-              <option value="3">3 years</option>
-              <option value="5">5 years</option>
-              <option value="10">10 years</option>
-            </select></label
-          >
-          <button id="sBack">Back to the suggestions</button>
-        </div>
-        <div class="fChart">
-          <svg id="sChart" role="img" aria-label="Share price so far and possible future prices"></svg>
-          <div id="sTip" hidden></div>
-        </div>
-        <p id="sBand" class="dim"></p>
+        <section class="panel" id="sChartBox" aria-label="Possible future prices">
+          <div class="row">
+            <label id="sPickBox" class="row"
+              >Company
+              <select id="sPick"></select
+            ></label>
+            <label class="row"
+              >Look ahead
+              <select id="sYears">
+                <option value="1">1 year</option>
+                <option value="3">3 years</option>
+                <option value="5">5 years</option>
+                <option value="10">10 years</option>
+              </select></label
+            >
+            <button id="sBack">Back to the suggestions</button>
+          </div>
+          <div class="fChart">
+            <svg id="sChart" role="img" aria-label="Share price so far and possible future prices"></svg>
+            <div id="sTip" hidden></div>
+          </div>
+          <p id="sBand" class="dim"></p>
+        </section>
         <div id="sProfit">
-          <section class="green1">
+          <section class="panel" id="sGiven">
             <h2>Your assumptions</h2>
             <p id="sPast" class="dim"></p>
             <div class="scroll"><table id="sForm"></table></div>
             <p id="sNote" class="dim fine"></p>
           </section>
-          <section class="green2">
+          <section class="panel" id="sTarget">
             <h2>What would it take to reach your target?</h2>
             <label class="row"
               >I want the price to rise by <input type="number" id="sWant" min="-20" max="50" step="0.5" /> %
@@ -1119,7 +2025,7 @@
           </section>
         </div>
         <p id="sLoss"></p>
-        <details id="sHow" class="green3"></details>
+        <details id="sHow" class="panel"></details>
       </div>
       <p class="dim fine">
         Data: Yahoo Finance, for personal use. Company descriptions: Wikipedia (CC BY-SA). Prices can be
@@ -1144,6 +2050,7 @@
       <div id="whyDays"></div>
     </aside>
     <script type="module">
+      import { createPortfolio } from "/Portfolio.js";
       const $ = (i) => document.getElementById(i),
         DAY = 864e5;
       const COL = matchMedia("(prefers-color-scheme:dark)").matches
@@ -1189,8 +2096,7 @@
         closed: [], // regions of the list that are folded
         base: null, // the company they are ranked against: { symbol, name, size }
         info: {}, // symbol -> name, exchange, industry and size (market value in euros)
-        view: "idx",
-        manual: false,
+        view: "price",
         range: "10",
         from: "",
         div: false,
@@ -1201,6 +2107,12 @@
         ahead: 5, // years to look ahead in the scenarios
         want: 7, // wished price rise in % a year
         guide: true, // whether the guide in the scenarios is open
+        asked: "", // the last search, for "Ask the AI for more"
+        // The Portfolio view; the portfolios themselves are in a file, see Portfolio.py
+        port: {
+          ...{ id: "", range: "Max", mode: "value", each: "growth", index: "world", div: false },
+          ...{ sort: ["value", true] },
+        },
         saved: 2, // version of these saved settings
       };
       const DEFAULTS = structuredClone(S);
@@ -1211,15 +2123,28 @@
         const old = JSON.parse(localStorage.stockcompare2 || "{}");
         S = { ...S, saved: old.main ? 0 : 2, ...old };
         // Settings saved by older versions: euro was the default and had its own view
-        if (!(S.view in { idx: 1, price: 1, risk: 1, fund: 1, scen: 1 }) || !S.saved) {
+        if (!(S.view in { idx: 1, price: 1, risk: 1, fund: 1, scen: 1, port: 1 }) || !S.saved) {
           S.fx = false;
           if (S.view !== "idx") S.view = "price";
         }
         S.saved = 2;
         // If drawing the chart failed last time, keep the companies but reset the view
         if (localStorage.stockcompare_drawing)
-          S = { ...DEFAULTS, main: S.main, sel: S.sel, found: S.found, base: S.base, info: S.info };
+          S = {
+            ...DEFAULTS,
+            main: S.main,
+            sel: S.sel,
+            found: S.found,
+            base: S.base,
+            info: S.info,
+            asked: S.asked,
+            port: S.port,
+          };
         delete localStorage.stockcompare_drawing;
+        delete S.manual; // from older versions
+        // The program always starts with the share price. Only reloading the page keeps the tab.
+        if (!sessionStorage.stockcompare_started) S.view = "price";
+        sessionStorage.stockcompare_started = 1;
       } catch {}
       if (!validDate(S.from)) S.from = "";
       const save = () => {
@@ -1323,14 +2248,16 @@
           return []; // only an extra: the companies are shown without it
         }
         const chosen = indexCache[key];
-        if (chosen.some((x) => !x.sure)) delete indexCache[key]; // ask again next time
-        const list = chosen.map((x, i) => ({
+        if (chosen.unsure.length) delete indexCache[key]; // ask again next time
+        const list = chosen.indexes.map((x, i) => ({
           ...x,
           dash: ["7 4", "2 3", "14 5", "4 8"][i % 4],
           versions: [x.price, x.total].filter(Boolean),
         }));
         for (const x of list) for (const s of x.versions) indexOf[s] = x;
         await Promise.all(list.flatMap((x) => x.versions.map((s) => load(s))));
+        list.without = chosen.without;
+        list.unsure = chosen.unsure;
         return list;
       }
       // ---- Refresh the screen ----
@@ -1347,8 +2274,16 @@
         paint();
         const me = ++run,
           on = [S.main, ...S.sel];
+        if (S.view === "port") {
+          for (const id of ["sub", "msg"]) $(id).textContent = "";
+          closePeriod();
+          return portfolio.show();
+        }
         if (!S.main) {
           $("sub").textContent = "Choose a company on the left to see its share price.";
+          for (const id of ["msg", "err"]) $(id).textContent = "";
+          for (const id of ["indexAbout", "rTable", "rMatrix"]) $(id).replaceChildren();
+          closePeriod();
           return;
         }
         if (S.view === "fund") {
@@ -1398,18 +2333,19 @@
         $("goAI").hidden = !S.found.length;
         $("fx").checked = S.fx;
         $("index").checked = S.index;
+        document.body.classList.toggle("port", S.view === "port");
         document.body.classList.toggle("scen", S.view === "scen" && !!S.main);
         document.body.classList.toggle("risk", S.view === "risk" && !!S.main);
         document.body.classList.toggle("empty", !S.main);
         document.body.classList.toggle("noIndex", S.view === "price"); // points and prices don't share a scale
-        $("want").placeholder = "Find competitor companies to " + (S.main ? nameOf(S.main) : "Trane");
-        $("cnt").textContent = S.sel.length + " added";
-        $("picked").hidden = !S.sel.length;
-        const list = [...S.sel.filter((s) => !S.found.includes(s)), ...S.found].filter((s) => s !== S.main);
+        const chosen = [S.main, ...S.sel].filter(Boolean);
+        $("cnt").textContent = chosen.length + " selected";
+        $("picked").hidden = !chosen.length && !S.found.length;
+        const list = [...chosen.filter((s) => !S.found.includes(s)), ...S.found];
         const keep = $("peers").scrollTop;
         hideMatch();
         const row = (s) => {
-          const c = el("input", { type: "checkbox", checked: S.sel.includes(s) });
+          const c = el("input", { type: "checkbox", checked: chosen.includes(s) });
           if (c.checked) c.style.accentColor = colour(s);
           c.dataset.s = s;
           c.setAttribute("aria-describedby", "match");
@@ -1458,13 +2394,11 @@
         if (list.length) describe(list.map((s) => ({ symbol: s, name: nameOf(s) })));
       }
       // ---- Choosing companies ----
-      function autoView() {
-        if (!S.manual && !["fund", "risk", "scen"].includes(S.view)) S.view = "idx";
-      }
       function toggle(s, on) {
-        S.sel = S.sel.filter((x) => x !== s);
-        if (on) S.sel.push(s);
-        autoView();
+        // The first selected company is the main one. If it goes, the next one takes over.
+        const chosen = [S.main, ...S.sel].filter((x) => x && x !== s);
+        if (on) chosen.push(s);
+        [S.main = "", ...S.sel] = chosen;
         refresh();
         $("peers")
           .querySelector(`[data-s="${CSS.escape(s)}"]`)
@@ -1552,88 +2486,79 @@
         for (const note of document.querySelectorAll(".source"))
           note.hidden = !list.some((x) => about[x.symbol]);
       }
-      const closeHits = () => {
+      function hideHits() {
         qn++;
         clearTimeout(qt);
-        $("q").value = "";
         $("hits").replaceChildren();
-      };
-      // Make a company the main one; earlier comparisons are cleared
-      function choose(x) {
-        remember(x);
-        if (x.symbol !== S.main) {
-          searching.stop();
-          S.sel = [];
-          S.found = [];
-          S.base = null;
-          matching.stop();
-          matchBar();
-          note("");
-        }
-        S.main = x.symbol;
-        S.manual = false;
-        autoView();
-        closeHits();
-        refresh();
+      }
+      function closeHits() {
+        hideHits();
+        $("q").value = "";
       }
       let qt,
         qn = 0;
-      // Search box 1: company names, from Yahoo Finance
+      // Company names to choose from, below the search field
+      function showHits(companies) {
+        const chosen = [S.main, ...S.sel];
+        const rows = companies.map((x) => {
+          const more = [x.symbol, x.exchange, x.industry, chosen.includes(x.symbol) && "✓ selected"];
+          return el(
+            "div",
+            { className: "hit" },
+            el(
+              "button",
+              {
+                type: "button",
+                onclick: () => {
+                  remember(x);
+                  closeHits();
+                  note("");
+                  if (!chosen.includes(x.symbol)) toggle(x.symbol, true);
+                  $("q").focus();
+                },
+              },
+              x.name + " ",
+              el("small", { textContent: more.filter(Boolean).join(" · ") }),
+              aboutLine(x.symbol),
+            ),
+            wikiLink(x.symbol, x.name), // outside the button, so that it doesn't select the company
+          );
+        });
+        const source = el("small", {
+          className: "source",
+          textContent: "Descriptions from Wikipedia (CC BY-SA)",
+          hidden: true,
+        });
+        $("hits").replaceChildren(...rows, source);
+        describe(companies);
+      }
+      // While a name is typed, matching companies appear. Whole questions wait for Enter or the button.
+      const QUESTION =
+        /\b(?:compan|firm|compet|rival|peer|similar|alternativ|industr|sector|maker|manufactur|producer|stocks?\b|find\b|search|show\b|list\b|which\b|what\b|unternehmen|konkurren|wettbewerb|branche|suche|hersteller)/i;
       $("q").oninput = () => {
         const q = $("q").value.trim(),
           me = ++qn;
         clearTimeout(qt);
-        if (q.length < 2) return $("hits").replaceChildren();
+        if (!aiRunning.has("goStop")) note("");
+        if (q.length < 2 || q.split(/\s+/).length > 5 || QUESTION.test(q)) return $("hits").replaceChildren();
         qt = setTimeout(async () => {
-          let list,
-            r = [];
+          const hint = (text) => $("hits").replaceChildren(el("small", { textContent: text }));
           try {
-            r = await api("/api/search?q=" + encodeURIComponent(q));
-            list = r.map((x) => {
-              const more = [x.symbol, x.exchange, x.industry].filter(Boolean).join(" · ");
-              const row = el(
-                "div",
-                { className: "hit" },
-                el(
-                  "button",
-                  { onclick: () => choose(x) },
-                  x.name + " ",
-                  el("small", { textContent: more }),
-                  aboutLine(x.symbol),
-                ),
-              );
-              if (S.main && x.symbol !== S.main && !S.sel.includes(x.symbol))
-                row.append(
-                  el("button", {
-                    textContent: "+ Add",
-                    ariaLabel: "Add " + x.name + " to the comparison",
-                    onclick: () => {
-                      remember(x);
-                      closeHits();
-                      toggle(x.symbol, true);
-                    },
-                  }),
-                );
-              row.append(wikiLink(x.symbol, x.name)); // outside the button, so that it doesn't select the company
-              return row;
-            });
-            if (!list.length) list = [el("small", { textContent: "No listed company found." })];
+            const r = await api("/api/search?q=" + encodeURIComponent(q));
+            if (me !== qn) return;
+            if (r.length) showHits(r);
+            else hint("No company with this name. Press Search to look for the meaning.");
           } catch (e) {
-            list = [el("small", { textContent: e.message })];
+            if (me === qn) hint(e.message);
           }
-          if (me !== qn) return;
-          const source = el("small", {
-            className: "source",
-            textContent: "Descriptions from Wikipedia (CC BY-SA)",
-            hidden: true,
-          });
-          $("hits").replaceChildren(...list, source);
-          describe(r);
         }, 300);
       };
       $("q").onkeydown = (e) => {
-        if (e.key === "Enter") $("hits").querySelector("button")?.click();
-        if (e.key === "Escape") $("hits").replaceChildren();
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          $("ask").requestSubmit();
+        }
+        if (e.key === "Escape") hideHits();
       };
       // ---- Work of the AI that can be stopped ----
       // Each kind has a Stop button and one or more start buttons. Only one job per kind runs at a time.
@@ -1677,7 +2602,6 @@
         searching.stop();
         note("Search stopped.");
       };
-      // Search box 2: free text, answered by Competitor_Search.py
       function note(text, bad = false) {
         $("note").textContent = text;
         $("note").className = bad ? "bad" : "dim";
@@ -1688,12 +2612,17 @@
         S.base?.symbol
           ? { symbol: S.base.symbol, name: S.base.name, industry: S.info[S.base.symbol]?.industry || "" }
           : { symbol: S.main, name: nameOf(S.main), industry: S.info[S.main]?.industry || "" };
-      const matchKey = (s) => matchBase().symbol + " " + s;
-      const isOpen = (s) => s !== matchBase().symbol && !(matches[matchKey(s)]?.percent >= 0);
+      // The first company, or one while none is selected, is described on its own
+      const isAlone = (s) => !matchBase().symbol || s === matchBase().symbol;
+      const matchKey = (s) => (matchBase().symbol || s) + " " + s;
+      const isOpen = (s) => {
+        const m = matches[matchKey(s)];
+        return !(m?.percent >= 0 || m?.areas);
+      };
       function compareAll() {
         matching.stop();
         for (const key in matches) if (matches[key].problem) delete matches[key]; // try again
-        queue = matchBase().symbol ? S.found.filter(isOpen) : [];
+        queue = S.found.filter((s) => !isAlone(s) && isOpen(s));
         workOnQueue(queue.length);
       }
       function matchBar(done, total) {
@@ -1721,7 +2650,7 @@
                 new URLSearchParams({
                   job,
                   company: JSON.stringify(company),
-                  base: JSON.stringify(matchBase()),
+                  base: JSON.stringify(isAlone(s) ? company : matchBase()),
                 }),
             );
           } catch (e) {
@@ -1750,18 +2679,140 @@
         matchBar();
       };
       function showMatch(s, row) {
-        if (s === matchBase().symbol) return;
         pointed = { s, row };
         fillMatch();
         clearTimeout(hoverTimer);
         // The company the user looks at is next. The short wait ignores a mouse that only passes by.
         hoverTimer = setTimeout(() => {
+          if (!isAlone(s)) loadAreas(matchBase().symbol);
+          loadAreas(s);
+          fillMatch();
           if (!isOpen(s)) return;
           delete matches[matchKey(s)];
           queue = [s, ...queue.filter((x) => x !== s)];
           fillMatch();
           if (!aiRunning.has("matchStop")) workOnQueue(1);
         }, 400);
+      }
+      // ---- Pie charts: revenue by business area, by Business_Areas.py ----
+      const areas = {}; // symbol -> answer, or null while it is loading
+      async function loadAreas(s) {
+        if (s in areas && !areas[s]?.retry) return;
+        areas[s] = null;
+        try {
+          areas[s] = await api(
+            "/api/business_areas?" +
+              new URLSearchParams({ symbol: s, name: nameOf(s), industry: S.info[s]?.industry || "" }),
+          );
+        } catch (e) {
+          areas[s] = { areas: [], problem: e.message, retry: true };
+        }
+        if (pointed) fillMatch();
+      }
+      function pie(s, colours) {
+        const found = areas[s],
+          title = el("b", { textContent: withoutForm(nameOf(s)) });
+        if (!found) return el("div", {}, title, el("div", { textContent: "Loading the figures…" }));
+        if (!found.areas.length)
+          return el(
+            "div",
+            {},
+            title,
+            el("div", {
+              textContent:
+                found.problem === "no contact"
+                  ? "No figures. The program can read US annual reports if your email address is set as SEC_CONTACT."
+                  : found.problem === "no figures"
+                    ? "No figures yet. This company isn't in the program's list, and the US regulator SEC has no usable report from it."
+                    : found.problem,
+            }),
+          );
+        const g = sv("svg", { viewBox: "-52 -52 104 104", "aria-hidden": "true" });
+        let turn = -Math.PI / 2;
+        for (const a of found.areas) {
+          const end = turn + (a.share / 100) * 2 * Math.PI,
+            at = (w) => `${50 * Math.cos(w)} ${50 * Math.sin(w)}`;
+          g.append(
+            sv("path", {
+              d: `M0 0L${at(turn)}A50 50 0 ${a.share > 50 ? 1 : 0} 1 ${at(end)}Z`,
+              fill: colours[a.name],
+              stroke: "var(--bg)",
+              "stroke-width": 1.5,
+            }),
+          );
+          turn = end;
+        }
+        const percent = (x) => (x < 1 ? "<1" : Math.round(x)) + "%";
+        const partsOf = (a) => {
+          const line = el("li", {
+            className: "dim parts",
+            textContent: a.parts
+              // One part that is the whole area needs no number of its own
+              .map((x) => (x.share > a.share * 0.99 ? x.name : `${x.name} ${percent(x.share)}`))
+              .join(", "),
+          });
+          line.dataset.share = a.share;
+          return line;
+        };
+        return el(
+          "div",
+          {},
+          title,
+          g,
+          found.broad
+            ? el("div", {
+                textContent:
+                  found.broad +
+                  (found.broad_shares[found.broad] > 99
+                    ? ":"
+                    : ` (${percent(found.broad_shares[found.broad])}) and others:`),
+              })
+            : "",
+          el(
+            "ul",
+            {},
+            ...found.areas.flatMap((a) => {
+              const mark = el("i", {});
+              mark.style.background = colours[a.name];
+              return [
+                el(
+                  "li",
+                  {},
+                  mark,
+                  el("span", { textContent: a.name }),
+                  el("span", { textContent: percent(a.share) }),
+                ),
+                ...(a.parts.length ? [partsOf(a)] : []),
+              ];
+            }),
+          ),
+          el("div", {
+            className: "dim fine",
+            textContent: [
+              (found.kind === "region" ? "By region, " : "") + `${found.year}: ${found.from}.`,
+              found.note,
+            ]
+              .filter(Boolean)
+              .join(" "),
+          }),
+        );
+      }
+      // The same area has the same colour in both pies
+      function pies(first, second) {
+        const shown = first === second ? [first] : [first, second],
+          names = shown.flatMap((s) => areas[s]?.areas.map((a) => a.name) || []),
+          colours = { Other: "var(--dim)" };
+        [...new Set(names)]
+          .filter((name) => name !== "Other")
+          .forEach((name, i) => (colours[name] = COL[i % COL.length]));
+        return [
+          el("b", { className: "revenue", textContent: "Where the revenue comes from" }),
+          el(
+            "div",
+            { className: shown.length > 1 ? "pair" : "pair one" },
+            ...shown.map((s) => pie(s, colours)),
+          ),
+        ];
       }
       function hideMatch() {
         clearTimeout(hoverTimer);
@@ -1772,28 +2823,52 @@
         const { s, row } = pointed,
           base = matchBase(),
           m = matches[matchKey(s)],
-          tip = $("match");
-        if (m?.percent >= 0) {
+          tip = $("match"),
+          alone = isAlone(s),
+          origin = () =>
+            el("div", {
+              className: "dim fine",
+              textContent: m.origin,
+            });
+        if (m?.areas)
+          tip.replaceChildren(
+            el("b", { textContent: "Business areas of " + withoutForm(nameOf(s)) }),
+            el("div", { textContent: m.areas.join(", ") }),
+            origin(),
+          );
+        else if (m?.percent >= 0) {
           const line = (title, names) =>
-            names.length ? [el("div", {}, title + ": " + names.join(", "))] : [];
+            names.length
+              ? [el("div", {}, el("b", { textContent: title + ":" }), " " + names.join(", "))]
+              : [];
           tip.replaceChildren(
             el("b", {
               textContent: `About ${m.percent}% business match with ${withoutForm(base.name)}`,
             }),
             ...line("Both", m.both),
-            ...line("Partly", m.partly),
+            ...line("Partly", [
+              ...m.partly.map((x) => `${x} (${withoutForm(base.name)})`),
+              ...m.partly_company.map((x) => `${x} (${shortName(s)})`),
+            ]),
             ...line("Only " + withoutForm(base.name), m.only_base),
             ...line("Only " + shortName(s), m.only_company),
-            el("div", {
-              className: "dim fine",
-              textContent: m.from_wikipedia
-                ? "Estimated by the AI on your computer from Wikipedia."
-                : "Estimated by the AI on your computer from memory, because no Wikipedia article was found.",
-            }),
+            origin(),
           );
         } else
-          tip.textContent = m?.problem || "Comparing the businesses with the AI… This takes a few seconds.";
+          tip.textContent =
+            m?.problem ||
+            (alone ? "Naming the business areas" : "Comparing the businesses") +
+              " with the AI… This takes a few seconds.";
+        const first = alone ? s : base.symbol,
+          loaded = first in areas && s in areas;
+        if (loaded) tip.append(...pies(first, s));
+        tip.classList.toggle("pies", loaded && !alone);
         tip.hidden = false;
+        // On a low screen, the products of the small areas make room
+        for (const least of [0, 5, 10, 20, 101]) {
+          if (tip.offsetHeight <= innerHeight - 16) break;
+          for (const x of tip.querySelectorAll(".parts")) if (x.dataset.share < least) x.hidden = true;
+        }
         const place = row.getBoundingClientRect(),
           narrow = innerWidth <= 760;
         tip.style.left =
@@ -1809,106 +2884,137 @@
       );
       $("ask").onsubmit = (e) => {
         e.preventDefault();
-        if (!$("go").disabled) searchCompetitors(false);
+        if (!$("go").disabled) search(false);
       };
-      $("goAI").onclick = () => searchCompetitors(true);
-      // First the index lists, which are fast. The AI is only asked if they don't help, or on request.
-      async function searchCompetitors(more) {
-        const request = $("want").value.trim() || $("want").placeholder,
-          job = searching.start(),
+      $("goAI").onclick = () => search(true);
+      // Smart_Search.py finds out what is meant. The AI is only asked if that doesn't help, or on request.
+      async function search(more) {
+        const request = (more && S.asked) || $("q").value.trim();
+        if (!request) return note("Type a company, or what you are looking for.");
+        hideHits();
+        const job = searching.start(),
           began = Date.now(),
-          main = S.main;
-        let ai = more;
+          first = S.main
+            ? { symbol: S.main, name: nameOf(S.main), industry: S.info[S.main]?.industry || "" }
+            : {};
+        let ai = more,
+          start = ""; // what was found before the AI is asked
         const tick = () => {
           const s = Math.round((Date.now() - began) / 1000);
           if (searching.isRunning(job))
             note(
-              ai
-                ? `The AI on your computer is searching… ${s} s. The first search takes longest.`
-                : `Looking through the index lists… ${s} s. The first search of an industry takes longest.`,
+              start +
+                (ai
+                  ? `The AI on your computer is searching… ${s} s. The first search takes longest.`
+                  : `Searching… ${s} s. The first search of an industry or country takes longest.`),
             );
         };
         tick();
         const timer = setInterval(tick, 1000);
-        const show = (r, message) => {
-          const list = r.companies.filter((x) => x.symbol !== S.main);
-          list.forEach(remember);
-          const symbols = list.map((x) => x.symbol),
+        const show = (companies, add) => {
+          companies.forEach(remember);
+          const symbols = companies.map((x) => x.symbol),
             added = symbols.filter((s) => !S.found.includes(s));
-          S.found = more ? [...S.found, ...added] : symbols;
+          S.found = add ? [...S.found, ...added] : symbols;
+          S.asked = request;
           rankBySize();
-          const ranking = S.base?.size
-            ? ` ${S.base.name} has a market value of about ${euros(S.base.size)}. In each region, the companies closest to that come first, those without a known value last.`
-            : S.base && list.length
-              ? ` The market value of ${S.base.name} isn't available, so the list isn't ranked by size.`
-              : "";
-          note(message(more ? added : symbols) + ranking);
           save();
           paint();
-          compareAll();
+          if (S.base) compareAll();
+          return added;
         };
         try {
           if (!ai) {
-            const company = main
-              ? { symbol: main, name: nameOf(main), industry: S.info[main]?.industry || "" }
-              : {};
             const r = await api(
-              "/api/competitors?" + new URLSearchParams({ request, job, company: JSON.stringify(company) }),
+              "/api/find?" + new URLSearchParams({ request, job, company: JSON.stringify(first) }),
             );
             if (!searching.isRunning(job)) return;
-            if (!r.use_ai) {
-              S.base = r.base;
-              show(
-                r,
-                (fresh) =>
-                  `${fresh.length} companies in the same industry as ${r.of} (${r.industry}). Tick a company to compare it.` +
-                  (r.unchecked
-                    ? ` ${r.unchecked} more couldn't be checked, because Yahoo didn't answer. Search again later.`
-                    : ""),
-              );
-              return;
+            if (r.kind === "names") {
+              showHits(r.companies);
+              return note("Click the company you mean.");
+            }
+            if (r.kind === "list") {
+              matching.stop();
+              matchBar();
+              S.base = r.base || null;
+              // The company whose competitors are wanted is on the list too, and selected if nothing else is
+              if (r.base) {
+                r.companies.unshift(r.base);
+                if (!S.main) {
+                  remember(r.base);
+                  toggle(r.base.symbol, true);
+                }
+              }
+              show(r.companies);
+              const count = r.total;
+              start =
+                `${r.title}: ${count === 1 ? "1 company" : count + " companies"}. ` +
+                (count > r.companies.length ? `These are the ${r.companies.length} largest. ` : "") +
+                "Tick the ones you want to compare. " +
+                (r.missing.length ? `Not found on a stock exchange: ${r.missing.join(", ")}. ` : "") +
+                (r.unchecked
+                  ? `${r.unchecked} more couldn't be checked, because Yahoo didn't answer. Search again later. `
+                  : "") +
+                (r.base?.size
+                  ? `${r.base.name} has a market value of about ${euros(r.base.size)}. In each region, the companies closest to that come first. `
+                  : "");
+              if (count >= 3 || r.missing.length || r.named) return note(start.trim());
             }
             ai = true;
             tick();
           }
-          const ask = { request, job, company: main ? nameOf(main) : "" };
-          if (more) ask.known = JSON.stringify(S.found.map(nameOf));
-          const base = more && S.base ? S.base : main ? { symbol: main, name: nameOf(main) } : null;
-          if (base) ask.base = base.symbol;
+          const adding = more || !!start,
+            ask = { request, job, company: first.name || "" };
+          if (adding) ask.known = JSON.stringify(S.found.map(nameOf));
+          if (adding && S.base) ask.base = S.base.symbol;
           const r = await api("/api/competitors_ai?" + new URLSearchParams(ask));
           if (!searching.isRunning(job)) return;
-          const left = r.not_listed.length
-            ? " Not found on a stock exchange: " + r.not_listed.join(", ") + "."
-            : "";
-          S.base = base && { ...base, size: r.base_size };
-          show(
-            r,
-            (fresh) =>
-              (fresh.length
-                ? (more
-                    ? `The AI added ${fresh.map(nameOf).join(", ").replace(/\.$/, "")}.`
-                    : "Tick a company to compare it.") + " The AI can be wrong, so check the industry."
-                : more
-                  ? "The AI found no further companies."
-                  : "No listed company found. Try other words.") + left,
+          if (!adding) {
+            matching.stop();
+            matchBar();
+            S.base = null;
+          }
+          if (!r.companies.length && !adding)
+            return note(
+              "No listed company found. Try other words." +
+                (r.elsewhere.length
+                  ? ` Found, but not listed in ${r.place}: ${r.elsewhere.join(", ")}.`
+                  : ""),
+            );
+          const added = show(r.companies, adding);
+          note(
+            start +
+              (adding
+                ? added.length
+                  ? `The AI added ${added.map(nameOf).join(", ").replace(/\.$/, "")}.`
+                  : "The AI found no further companies."
+                : "Found by the AI. Tick the ones you want to compare.") +
+              (added.length || !adding ? " The AI can be wrong, so check the industry." : "") +
+              (r.elsewhere.length
+                ? ` Left out, because not listed in ${r.place}: ${r.elsewhere.join(", ")}.`
+                : "") +
+              (r.not_listed.length ? ` Not found on a stock exchange: ${r.not_listed.join(", ")}.` : ""),
           );
         } catch (e) {
-          if (searching.isRunning(job)) note(e.message, true);
+          // Without the AI, the companies from the lists are still there
+          if (searching.isRunning(job)) note(start + e.message, !start);
         } finally {
           clearInterval(timer);
           searching.end(job);
         }
       }
-      $("want").onkeydown = (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-          e.preventDefault();
-          $("ask").requestSubmit();
-        }
-      };
       // ---- Buttons and options ----
+      // Empties the left column does what Reset does, and returns to the share price.
       $("clr").onclick = () => {
-        S.sel = [];
-        autoView();
+        searching.stop();
+        matching.stop();
+        matchBar();
+        Object.assign(S, { main: "", sel: [], found: [], base: null, asked: "", view: "price" });
+        note("");
+        closeHits();
+        for (const id of ["svg", "tb"]) $(id).replaceChildren();
+        shown = geo = null;
+        resetSettings();
         refresh();
       };
       for (const [r, n] of [
@@ -1933,20 +3039,17 @@
       for (const b of $("view").children)
         b.onclick = () => {
           S.view = b.dataset.v;
-          S.manual = true;
           refresh();
         };
       $("from").max = today();
+      // Only the settings of the charts. The companies, the tab and the scenarios stay as they are.
+      function resetSettings() {
+        Object.assign(S, { index: false, fx: false, log: false, div: false, range: "1", from: "" });
+        $("from").value = "";
+        closePeriod();
+      }
       $("reset").onclick = () => {
-        searching.stop();
-        S = structuredClone(DEFAULTS);
-        $("want").value = "";
-        note("");
-        closeHits();
-        run++;
-        for (const id of ["err", "msg"]) $(id).textContent = "";
-        for (const id of ["svg", "tb"]) $(id).replaceChildren();
-        shown = geo = null;
+        resetSettings();
         refresh();
       };
       $("from").onchange = () => {
@@ -2037,6 +3140,8 @@
         aboutIndexes(
           L.filter((x) => x.index),
           missing,
+          indexes.without,
+          indexes.unsure,
         );
         for (const x of L) {
           let i = at(x.T, start);
@@ -2076,7 +3181,9 @@
           (!idx && !eur && currencies.length > 1
             ? " Each currency has its own scale, so heights can't be compared. Tick Convert to euro for that."
             : "") +
-          (risk ? " 0% means a new high." : "") +
+          (risk
+            ? " 0% means a new high. Broad pale line: the recovery from the largest fall. Dashed: not back at the old high yet, so it ends at the latest value."
+            : "") +
           (lim ? ` The chart starts there because ${nameOf(late.s)} has no earlier data.` : "");
         $("tb").replaceChildren(
           ...L.map((x) => {
@@ -2142,7 +3249,7 @@
         return line;
       }
       // What the index is, why it was chosen and whether it includes dividends
-      function aboutIndexes(lines, missing) {
+      function aboutIndexes(lines, missing, without = [], unsure = []) {
         const dividends = ({ s, index }) => {
           const withThem = s === index.total;
           if (S.div)
@@ -2155,22 +3262,13 @@
             ? "This is the version without dividends, as for the companies. The DAX in the news includes them and is much higher."
             : "";
         };
-        const reason = (x) => {
-          const others = x.symbols.filter((s) => !x.members.includes(s)),
-            names = (list) => listed(list.map(shortName));
-          return [
-            x.members.length
-              ? "Chosen as the largest index this program knows with the companies below."
-              : "",
-            !others.length
-              ? ""
-              : x.sure
-                ? `${names(others)} ${others.length > 1 ? "weren't" : "wasn't"} found in any larger index, so the nearest one is shown.`
-                : `For ${names(others)}, it was chosen by stock exchange, because the member lists couldn't be read.`,
-          ]
-            .filter(Boolean)
-            .join(" ");
-        };
+        const names = (list) => listed(list.map(shortName)),
+          none = without.length
+            ? `${names(without)} ${without.length > 1 ? "aren't" : "isn't"} in any index this program knows, so no index is shown for ${without.length > 1 ? "them" : "it"}.`
+            : "",
+          open = unsure.length
+            ? `The member lists couldn't all be read just now, so a larger index may be missing for ${names(unsure)}.`
+            : "";
         $("indexAbout").replaceChildren(
           ...lines.map((x) =>
             el(
@@ -2181,7 +3279,7 @@
               el("strong", { textContent: x.index.name }),
               el("span", {
                 className: "what",
-                textContent: [x.index.about, reason(x.index), dividends(x)].filter(Boolean).join(" "),
+                textContent: [x.index.about, dividends(x)].filter(Boolean).join(" "),
               }),
               memberLine(x.index, true),
             ),
@@ -2198,6 +3296,7 @@
           ...missing.map((x) =>
             el("p", { className: "dim", textContent: `${x.name}: Yahoo has no data for this whole period.` }),
           ),
+          ...[none, open].filter(Boolean).map((text) => el("p", { className: "dim", textContent: text })),
         );
       }
       // ---- Risk: fluctuation, falls and common movement ----
@@ -2330,6 +3429,9 @@
           text(
             "The time from the low until the old high was reached again. A fall of 50% needs a rise of 100% to recover, because 50 has to double to become 100 again.",
           ),
+          text(
+            "In the chart, the broad pale line shows this for each company. It runs straight from the low (filled dot) to the day the old high was reached again (ring). The steeper it is, the faster the recovery. A dashed line means that the company isn't back at its old high yet. It then ends at the latest value and isn't a forecast.",
+          ),
           title("Below its high now"),
           text(
             "How far the latest value is below the highest one in the period shown. 0% means it is at its high.",
@@ -2342,7 +3444,13 @@
         );
         $("rHow").open = open;
         showPairs(all);
-        L.forEach((x, i) => (x.v = all[i].below.map((d) => 100 + d * 100)));
+        L.forEach((x, i) => {
+          const { fall, low, back, below } = all[i];
+          x.v = below.map((d) => 100 + d * 100);
+          // From the low of the largest fall to the old high, or to today's value if it isn't back there yet
+          if (fall < 0 && !x.index)
+            x.recovery = { low, end: back > 0 ? back : x.t.length - 1, done: back > 0 };
+        });
       }
       function showPairs(all) {
         if (all.length < 2) {
@@ -2405,7 +3513,7 @@
             if (y > hi) hi = y;
           }
         const growth = unit === "%",
-          log = S.log && S.view !== "risk" && lo > 0,
+          log = S.log && S.view !== "risk" && S.view !== "port" && lo > 0,
           f = log ? Math.log : (x) => x;
         if (lo === hi) {
           lo *= 0.95;
@@ -2548,6 +3656,36 @@
             ),
           );
         }
+        // The recovery lines of the Risk view: broad and pale, behind the curves. Their ends lie on top.
+        const ends = [];
+        for (const x of [...L].reverse()) {
+          if (!x.recovery) continue;
+          const { low, end, done } = x.recovery,
+            [x1, x2] = [X(x.t[low]), X(x.t[end])],
+            [y1, y2] = [main.Y(x.v[low]), main.Y(x.v[end])],
+            stroke = colour(x.s);
+          g.append(
+            sv("line", {
+              ...{ x1, x2, y1, y2, stroke, class: "recovery" },
+              ...{ "stroke-width": 5, "stroke-opacity": 0.6, "stroke-linecap": done ? "round" : "butt" },
+              ...(done ? {} : { "stroke-dasharray": "10 5" }),
+            }),
+          );
+          ends.push(
+            sv("circle", {
+              cx: x1,
+              cy: y1,
+              r: 4.5,
+              fill: stroke,
+              stroke: "var(--box)",
+              "stroke-width": 1.5,
+            }),
+          );
+          if (done)
+            ends.push(
+              sv("circle", { cx: x2, cy: y2, r: 4.5, fill: "var(--box)", stroke, "stroke-width": 2 }),
+            );
+        }
         for (const x of [...L].reverse()) {
           let p = "",
             last = -1,
@@ -2577,12 +3715,13 @@
               d: p,
               fill: "none",
               stroke: colour(x.s),
-              "stroke-width": x.s === S.main ? 2.6 : 1.6,
+              "stroke-width": 1.6,
               ...(x.index ? { "stroke-dasharray": x.index.dash } : {}),
               "stroke-linejoin": "round",
             }),
           );
         }
+        g.append(...ends);
         if (pick) {
           const a = Math.max(pick.a, start),
             z = Math.min(pick.z, end);
@@ -3460,9 +4599,11 @@
             ? fmt(x * 100, 1) + "%"
             : fmt(x, Math.abs(x) < 10 ? 2 : 1);
       const shortName = (s) => withoutForm(nameOf(s));
+      // "Allianz SE" becomes "Allianz". "Eli Lilly and Company" and "The Coca-Cola Company" stay whole.
+      // There are two companies called Merck, so they keep their endings.
       const withoutForm = (name) =>
         name.replace(
-          /[\s,]+(plc|SE|AG|SA|S\.A\.|N\.V\.|NV|Inc\.?|Corp\.?|Corporation|Company|Ltd\.?|Limited|Aktiengesellschaft|Co\.|& Co\.?|KGaA|S\.p\.A\.)(?=$|[\s,])/gi,
+          /(?<!\b(?:and|und)|&|^The .*)[\s,]+Company(?=$|[\s,])|(?<!^Merck(?: &)?)[\s,]+(plc|SE|AG|SA|S\.A\.|N\.V\.|NV|Inc\.?|Corp\.?|Corporation|Ltd\.?|Limited|Aktiengesellschaft|Co\.|& Co\.?|KGaA|S\.p\.A\.)(?=$|[\s,])/gi,
           "",
         );
       const accounts = {};
@@ -4495,8 +5636,7 @@
           (isNumber(a.now.dividend_yield)
             ? `, currently about ${fmt(a.now.dividend_yield * 100, 1)}% of the price a year.`
             : ".");
-        const out = (id, strong) =>
-          CASES.map((_, i) => el("td", {}, el(strong ? "strong" : "span", { id: id + i })));
+        const out = (id) => CASES.map((_, i) => el("td", {}, el("span", { id: id + i })));
         $("sForm").replaceChildren(
           el("thead", {}, el("tr", {}, el("th"), ...CASES.map((t) => el("th", { textContent: t })))),
           el(
@@ -4522,7 +5662,7 @@
               ),
               ...CASES.map((_, i) => field("pe", i, 1, 200, 0.1, "P/E at the end")),
             ),
-            el("tr", {}, el("td", { id: "sWhen" }), ...out("sPrice", true)),
+            el("tr", {}, el("td", { id: "sWhen" }), ...out("sPrice")),
             el("tr", {}, el("td", { textContent: "Change from today" }), ...out("sTotal")),
             el("tr", {}, el("td", { textContent: "Per year" }), ...out("sYear")),
           ),
@@ -4678,7 +5818,7 @@
                   el(
                     "tr",
                     {},
-                    el("td", {}, el("strong", { textContent: mood(c) + ": " }), fmt(c.pe, 1)),
+                    el("td", {}, `${mood(c)}: ${fmt(c.pe, 1)}`),
                     el("td", { textContent: money(c.needed) }),
                     el("td", { textContent: pct(c.needed / eps - 1) }),
                     ...(n > 1 ? [el("td", { textContent: pct(c.growth) })] : []),
@@ -4841,7 +5981,7 @@
           ),
         );
         $("sHow").replaceChildren(
-          el("summary", { textContent: "The equations with these numbers", className: "big" }),
+          el("summary", { textContent: "The equations with these numbers" }),
           ...(questions.length > 1
             ? [
                 text("This view answers separate questions. Each has its own calculation:"),
@@ -4944,7 +6084,7 @@
               cy: e.y,
               r: 4,
               fill: "var(--ink)",
-              stroke: "var(--page)",
+              stroke: "var(--box)",
               "stroke-width": 2,
             }),
             sv(
@@ -5015,8 +6155,40 @@
         openScene(scene.s);
       };
       new ResizeObserver(() => S.view === "scen" && scene && drawScene()).observe($("sChart"));
+      // ---- Portfolio view, see Portfolio.js ----
+      const portfolio = createPortfolio({
+        ...{
+          $,
+          el,
+          sv,
+          S,
+          COL,
+          DAY,
+          api,
+          load,
+          loadRate,
+          data,
+          errs,
+          series,
+          at,
+          fmt,
+          pct,
+          nice,
+          makeScale,
+          save,
+        },
+        shortName: (s, name) => withoutForm(name),
+        regionOf,
+        // Hands the companies over to the other views
+        compare(list) {
+          const symbols = [...new Set(list.map((x) => x.symbol))];
+          for (const x of list) remember(x);
+          [S.main = "", ...S.sel] = symbols;
+          S.view = "idx";
+          refresh();
+        },
+      });
       // ---- Start ----
-      autoView();
       refresh();
     </script>
   </body>

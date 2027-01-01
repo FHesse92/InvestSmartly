@@ -53,7 +53,7 @@ def find_key_dates(symbols, start, end, names=None):
     how_many = DAYS_IF_ONE_COMPANY if len(symbols) == 1 else DAYS_IF_SEVERAL
 
     chosen_for = [{"symbol": s, "name": (names or {}).get(s, s)} for s in symbols]
-    indexes = {symbol: index for index in Market_Indexes.choose(chosen_for) for symbol in index["symbols"]}
+    indexes = {symbol: index for index in Market_Indexes.choose(chosen_for)["indexes"] for symbol in index["symbols"]}
     companies = []
     for symbol in symbols:
         moves, change = _moves(symbol, first, last)

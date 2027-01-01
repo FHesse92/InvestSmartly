@@ -1,7 +1,7 @@
 """Finds out which companies belong to a stock market index, from the member lists in Wikipedia.
 
-find_largest(company)            returns the largest index that contains the company
-get_companies(index)             returns all members as [{"symbol", "name", "group"}]
+find_largest(company)            returns the largest index that contains the company, "" if there is none
+get_companies(index)             returns all members as [{"symbol", "name", "group", "country"}]
 find_members(index, companies)   returns {"in": [symbols], "out": [symbols], "date": ..., "problem": ...}
 
 companies = [{"symbol": ..., "name": ...}, ...]
@@ -30,7 +30,7 @@ PAGES = {
     "IBEX 35": ("IBEX 35", 35), "SMI": ("Swiss Market Index", 20), "ATX": ("Austrian Traded Index", 20),
     "OMX Stockholm 30": ("OMX Stockholm 30", 30), "OMX Copenhagen 25": ("OMX Copenhagen 25", 25),
     "STOXX Europe 600": ("STOXX Europe 600", 600), "Nikkei 225": ("Nikkei 225", 225),
-    "Hang Seng": ("Hang Seng Index", 80), "S&P/TSX Composite": ("S&P/TSX Composite Index", 200),
+    "MDAX": ("MDAX", 50), "Hang Seng": ("Hang Seng Index", 80), "S&P/TSX Composite": ("S&P/TSX Composite Index", 200),
     "S&P/ASX 200": ("S&P/ASX 200", 200), "Nifty 50": ("NIFTY 50", 50),
 }
 WITHOUT_SYMBOLS = {"ATX"}  # this list has names only, so a missing company may just be spelled differently
@@ -59,14 +59,19 @@ MEMBERS = re.compile(r"component|constituent|composition|list of companies", re.
 NOT_CURRENT = re.compile(r"former|past|previous|histor|change|by country|annual", re.I)
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 
+# What exchanges add to a name: the kind of share, or its nominal value such as "DK-,10"
+SHARE_KIND = re.compile(
+    r"[\s.,]+(?:(?:dk|sk|nk|eo|dl|sf|ls|yn|hd)\s*-?[\d.,]+|(?:nam|namen|inh|vz|regs?|shs?|on)\.?(?:\s*[ab])?|(?:class|cl\.?) [a-c]"
+    r"|(?:(?:un)?sponsored|spon\.?|unsp\.?)?\s*(?:adr|ads|gdr)s?)[\s.]*$", re.I)
+
 _cache = {}  # (index, today) -> (rows, date of the list)
 _failed = {}  # index -> time of the last failed attempt
 
 
 def find_largest(company):
-    """Return (index, is_member, sure): the largest known index that contains the company.
+    """Return (index, sure): the largest known index that contains the company, "" if there is none.
 
-    Without one, the index of its stock exchange. "sure" is False if a list couldn't be read.
+    "sure" is False if a list couldn't be read, so that there may be another or a larger one.
     """
     ending = _ending(company)
     home = HOME.get(ending)
@@ -78,22 +83,21 @@ def find_largest(company):
     for index in dict.fromkeys(filter(None, order)):
         result = find_members(index, [company])
         if result["in"]:
-            return index, True, True
+            return index, sure
         sure = sure and not result["problem"]
-    return home or ("STOXX Europe 600" if ending in EXCHANGES else ""), False, sure
+    return "", sure
 
 
 def get_companies(index):
     """Return the members with their Yahoo symbol and the industry group named in the list.
 
-    Only for the STOXX Europe 600, the S&P 500 and the Nikkei 225. Empty if Wikipedia can't be reached.
+    Only for the indexes in READERS. "country" stands only in the European list. Empty if Wikipedia can't be reached.
     """
     try:
         rows, _ = _member_list(index)
     except (OSError, ValueError, KeyError, TypeError):
         return []
-    read = {"STOXX Europe 600": _read_stoxx, "S&P 500": _read_sp500, "Nikkei 225": _read_nikkei}[index]
-    return [company for company in map(read, rows) if company]
+    return [company for company in map(READERS[index], rows) if company]
 
 
 def _read_stoxx(row):
@@ -103,7 +107,9 @@ def _read_stoxx(row):
     rest = row["text"].split("||", 1)[1]
     ending = next((e for e, pattern in EXCHANGES.items() if re.search(pattern, rest, re.I)), None)
     symbol = _yahoo_symbol(cells[1])
-    return {"symbol": symbol + "." + ending, "name": cells[0], "group": cells[-1]} if ending and symbol else None
+    country = re.search(r"\{\{flag\w*\|([^{}|]+)", row["text"])
+    return {"symbol": symbol + "." + ending, "name": cells[0], "group": cells[-1],
+            "country": country.group(1).strip() if country else ""} if ending and symbol else None
 
 
 def _read_sp500(row):
@@ -117,6 +123,55 @@ def _read_sp500(row):
 def _read_nikkei(row):
     symbol = re.search(r"\{\{tyo\d?\|(\w+)", row["text"], re.I)
     return {"symbol": symbol.group(1) + ".T", "name": _cells(row["text"])[0], "group": row["group"]} if symbol else None
+
+
+def _read_mdax(row):
+    """This list is old, but Yahoo sorts out the shares that no longer exist."""
+    cells = _cells(row["text"])
+    symbol = cells[-1].strip() if cells else ""
+    name = re.search(r"\[\[(?!File:)(?:[^\[\]|]*\|)?([^\[\]]*)\]\]", row["text"])
+    if not name or not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{2,5}", symbol):
+        return None
+    return {"symbol": symbol + ".DE", "name": name.group(1), "group": "", "country": "Germany"}
+
+
+def _read_tsx(row):
+    symbol = re.search(r"\{\{TSX link\|([A-Z.]+)", row["text"], re.I)
+    cells = _cells(row["text"])
+    if not symbol or len(cells) < 2:
+        return None
+    return {"symbol": _yahoo_symbol(symbol.group(1)) + ".TO", "name": cells[0], "group": " ".join(cells[1:])}
+
+
+def _read_asx(row):
+    cells = _cells(row["text"])
+    symbol = cells[0].split("|")[0].strip() if cells else ""
+    if len(cells) < 3 or not re.fullmatch(r"[A-Z0-9]{3}", symbol):
+        return None
+    if re.search(r", (?:United States|New Zealand|Canada)", cells[-1]):
+        return None  # only listed in Australia as well
+    return {"symbol": symbol + ".AX", "name": cells[1], "group": " ".join(cells[2:4])}
+
+
+def _read_hang_seng(row):
+    symbol = re.search(r"\{\{SEHK\|(\d+)", row["text"], re.I)
+    cells = _cells(row["text"])
+    if not symbol or not cells:
+        return None
+    return {"symbol": symbol.group(1).zfill(4) + ".HK", "name": cells[0], "group": ""}
+
+
+def _read_nifty(row):
+    cells = _cells(row["text"])
+    if len(cells) < 3 or not re.fullmatch(r"[A-Z0-9&-]+", cells[1]):
+        return None
+    return {"symbol": cells[1] + ".NS", "name": cells[0], "group": ""}
+
+
+READERS = {
+    "STOXX Europe 600": _read_stoxx, "S&P 500": _read_sp500, "Nikkei 225": _read_nikkei, "MDAX": _read_mdax,
+    "S&P/TSX Composite": _read_tsx, "S&P/ASX 200": _read_asx, "Hang Seng": _read_hang_seng, "Nifty 50": _read_nifty,
+}
 
 
 def _cells(line):
@@ -243,7 +298,7 @@ def _read_list(text):
     return rows, _newest_date(intro)
 
 
-def _member_section(text):
+def _member_section(text, wanted=MEMBERS):
     """The part with the current members, without former members and changes."""
     headings = list(HEADING.finditer(text))
     kept, inside = [], False
@@ -252,10 +307,12 @@ def _member_section(text):
         if level == 2:
             if kept and inside:
                 break
-            inside = bool(MEMBERS.search(title)) and not NOT_CURRENT.search(title)
+            inside = bool(wanted.search(title)) and not NOT_CURRENT.search(title)
         if inside and not (level > 2 and NOT_CURRENT.search(title)):
             end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
             kept.append(text[heading.start():end])
+    if not kept and wanted is MEMBERS:
+        return _member_section(text, re.compile("^companies$", re.I))
     return "\n".join(kept)
 
 
@@ -289,6 +346,11 @@ def _key(symbol):
 
 def plain_name(symbol, name):
     """Nestlé S.A. -> nestle"""
+    while True:  # some exchanges add the kind of share: NOVO NORDISK NAM.B DK-,10
+        cut = SHARE_KIND.sub("", name)
+        if cut == name or not cut.strip():
+            break
+        name = cut
     name = re.sub(r"\b(?:[A-Za-z]\.){2,}", lambda form: form.group().replace(".", ""), name)
     name = unicodedata.normalize("NFKD", News_Search.search_term(symbol, name))
     return re.sub(r"[^a-z0-9]", "", name.encode("ascii", "ignore").decode().lower())

@@ -1,12 +1,12 @@
 """Chooses the stock market index that companies are best compared with.
 
-choose(companies)   returns the fitting indexes, each with a short explanation
+choose(companies)   returns {"indexes": [the fitting ones, each with a short explanation],
+                    "without": [symbols of companies in no index], "unsure": [symbols that couldn't be checked]}
 
 companies = [{"symbol": ..., "name": ...}, ...]
 
-Each company gets the largest index that contains it, according to Index_Members.py. If it is in
-none, it gets the index of its stock exchange. If companies would need different European
-indexes, they share the STOXX Europe 600, so that the chart stays readable.
+Each company gets only the largest index that contains it, according to Index_Members.py.
+If it is in none, no index is shown for it.
 """
 import Index_Members
 
@@ -48,36 +48,24 @@ INDEXES = {
     "kospi": ("KOSPI", "^KS11", "", "South Korea",
               "All companies on the main Korean market. Samsung Electronics has a lot of weight."),
 }
-EUROPE = {"dax", "ftse", "cac", "aex", "bel", "mib", "ibex", "smi", "atx", "omxs", "omxc", "stoxx"}
-
 BY_NAME = {data[0]: index for index, data in INDEXES.items()}
 
 
 def choose(companies):
-    """Return the indexes. "symbols" says which companies each one is for, "members" which are in it.
-
-    "sure" is False if the member lists couldn't be read, so that a better answer may come later.
-    """
-    chosen, members, sure = {}, set(), True
+    """"symbols" says which companies an index was chosen for. All of them are members."""
+    chosen, without, unsure = {}, [], []
     for company in companies:
-        name, is_member, certain = Index_Members.find_largest(company)
-        sure = sure and certain
+        name, sure = Index_Members.find_largest(company)
         if name:
-            chosen[company["symbol"]] = BY_NAME[name]
-            if is_member:
-                members.add(company["symbol"])
-    if len(EUROPE & set(chosen.values())) > 1:
-        chosen = {symbol: "stoxx" if index in EUROPE else index for symbol, index in chosen.items()}
-        shared = [c for c in companies if chosen.get(c["symbol"]) == "stoxx"]
-        members = {s for s in members if chosen[s] != "stoxx"} | set(
-            Index_Members.find_members("STOXX Europe 600", shared)["in"])
+            chosen.setdefault(BY_NAME[name], []).append(company["symbol"])
+        elif sure:
+            without.append(company["symbol"])
+        if not sure:
+            unsure.append(company["symbol"])
 
-    result = []
-    for index in dict.fromkeys(chosen.values()):
+    indexes = []
+    for index, symbols in chosen.items():
         name, price, total, country, about = INDEXES[index]
-        symbols = [symbol for symbol, its_index in chosen.items() if its_index == index]
-        result.append({
-            "name": name, "price": price, "total": total, "about": about, "place": country, "sure": sure,
-            "symbols": symbols, "members": [symbol for symbol in symbols if symbol in members],
-        })
-    return result
+        indexes.append({"name": name, "price": price, "total": total, "about": about, "place": country,
+                        "symbols": symbols})
+    return {"indexes": indexes, "without": without, "unsure": unsure}
