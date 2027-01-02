@@ -2,36 +2,25 @@
 
 Run this file to start the program. It opens the GUI in your browser.
 Needs Python 3.8 or newer and an internet connection. Free questions in the
-search field and the explanations also need Ollama; Local_AI.py explains the setup.
+search field and the explanations also need Ollama; Shared.py explains the setup.
 
-Main.py                starts the program and connects the GUI to the data
-Yahoo_Finance.py       all calls to Yahoo Finance
-Fundamentals.py        calculates key figures such as the P/E ratio
-Index_Members.py       finds out which companies belong to an index
-Insurance_Figures.py   solvency and combined ratios of insurers, from company reports
-Official_Reports.py    accounts from the US regulator SEC, to fill gaps and to check Yahoo
-Interpretation.py      lets the AI put the key figures into words
-Connection.py          connects the news of a period with the key figures
-Company_Descriptions.py  finds a one-line description of companies in Wikipedia
-Smart_Search.py        understands what is typed into the search field
-Competitor_Search.py   asks the AI for companies that fit a request
-Same_Industry.py       finds companies of the same industry in the index lists
-Market_Size.py         calculates the market value of companies
-Business_Areas.py      revenue by business area, for the pie charts
-Area_Groups.py         sorts medicines and other products into broad business areas
-Business_Match.py      estimates how much two businesses match
-Business_Categories.py  the fixed list of broad business areas
-Period_Analysis.py     finds and explains the key dates of a selected period
-Market_Indexes.py      chooses the index the companies are compared with
-News_Search.py         finds news articles
-Local_AI.py            talks to the AI on this computer (Ollama)
-Portfolio.py           keeps your portfolios in a file on this computer
-Portfolio.js           the Portfolio view in the browser
-Share_Events.js        free shares, splits and the list of spin-offs
-Spin_Off_Check.py      looks for spin-offs that are missing in that list
-Tax.js                 tax rules for dividends and sales (Germany, United Kingdom)
-GUI.html               what you see in the browser
-Opulesco.svg, .ico     the icon in the program, and for a Windows shortcut
+Main.py             starts the program and connects the GUI to the scripts below
+Shared.py           what several scripts need: the AI on this computer, news, index members, files
+Yahoo_Finance.py    all calls to Yahoo Finance
+Company_Search.py   the left side: search, descriptions, pie charts and matching businesses
+
+One script for each tab:
+Share_Price.py      the key dates of a period and the news behind them
+Compare_Growth.py   the index that the companies are compared with
+Risk.py             fluctuation, largest falls and common movement
+Fundamentals.py     key figures such as the P/E ratio, and the questions to the AI
+Scenarios.py        prices for the user's own assumptions
+Portfolio.py        keeps the portfolios and looks for spin-offs
+
+GUI.html            what you see in the browser
+Portfolio.js        the Portfolio tab in the browser, with splits, spin-offs and taxes
+Company_Data.json   business areas and insurers' figures from company reports
+Opulesco.svg, .ico  the icon in the program, and for a Windows shortcut
 """
 import json
 import threading
@@ -40,28 +29,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
-import Business_Areas
-import Business_Match
-import Company_Descriptions
-import Competitor_Search
-import Connection
+import Company_Search
+import Compare_Growth
 import Fundamentals
-import Index_Members
-import Interpretation
-import Local_AI
-import Market_Indexes
-import Official_Reports
-import Period_Analysis
 import Portfolio
-import Smart_Search
-import Spin_Off_Check
+import Risk
+import Scenarios
+import Share_Price
+import Shared
 import Yahoo_Finance
 
 FOLDER = Path(__file__).resolve().parent
 HOST = "127.0.0.1"  # reachable from this computer only
 OTHER_FILES = {"/Opulesco.svg": "image/svg+xml", "/Opulesco.ico": "image/x-icon",
-               "/Portfolio.js": "text/javascript; charset=utf-8", "/Tax.js": "text/javascript; charset=utf-8",
-               "/Share_Events.js": "text/javascript; charset=utf-8"}
+               "/Portfolio.js": "text/javascript; charset=utf-8"}
 MOST_BYTES = 5_000_000  # in what the GUI sends to be saved
 PORTS = range(8765, 8785)  # the first free one is used
 
@@ -69,14 +50,14 @@ PORTS = range(8765, 8785)  # the first free one is used
 def explain_day(args):
     """Turn the GUI's text values into numbers and ask for an explanation."""
     market_change = args.get("market_change")
-    return Period_Analysis.explain_day(
+    return Share_Price.explain_day(
         args["symbol"], args["name"], args["date"], float(args["change"]),
         args.get("market", ""), float(market_change) if market_change else None)
 
 
 def answer_question(args):
     """Hand a question about the key figures to the AI."""
-    return Interpretation.answer(
+    return Fundamentals.answer_question(
         args.get("question", ""), json.loads(args.get("companies", "[]")),
         args.get("background", ""), json.loads(args.get("history", "[]")))
 
@@ -84,14 +65,14 @@ def answer_question(args):
 def refresh(args):
     """Forget Yahoo's answers, so that everything is asked again."""
     Yahoo_Finance.forget()
-    Spin_Off_Check.forget()
+    Portfolio.forget_spin_offs()
     return {}
 
 
 def stop_ai(args):
     """Stop the AI's work on a request, named by the GUI when it was sent."""
     if args.get("job"):
-        Local_AI.stop_job(args["job"])
+        Shared.stop_job(args["job"])
     return {}
 
 
@@ -100,11 +81,16 @@ DATA_REQUESTS = {
     "/api/history": lambda args: Yahoo_Finance.get_price_history(args.get("symbol", "")),
     "/api/fundamentals": lambda args: Fundamentals.get_fundamentals(
         args.get("symbol", ""), args.get("industry", ""), args.get("name", "")),
-    "/api/interpretation": lambda args: Interpretation.interpret(json.loads(args.get("companies", "[]"))),
+    "/api/interpretation": lambda args: Fundamentals.interpret(json.loads(args.get("companies", "[]"))),
     "/api/question": answer_question,
     "/api/stop": stop_ai,
-    "/api/indexes": lambda args: Market_Indexes.choose(json.loads(args.get("companies", "[]"))),
-    "/api/index_members": lambda args: Index_Members.find_members(
+    "/api/indexes": lambda args: Compare_Growth.choose_indexes(json.loads(args.get("companies", "[]"))),
+    "/api/risk": lambda args: Risk.calculate(
+        json.loads(args["items"]), float(args["start"]), float(args["end"]), bool(args.get("euro"))),
+    "/api/scenario_start": lambda args: Scenarios.get_start(
+        args["symbol"], args.get("name", ""), args.get("industry", ""), bool(args.get("euro"))),
+    "/api/scenario": lambda args: Scenarios.calculate(json.loads(args["request"])),
+    "/api/index_members": lambda args: Shared.find_members(
         args.get("index", ""), json.loads(args.get("companies", "[]"))),
     "/api/exchange_rate": lambda args: Yahoo_Finance.get_euro_rate(args.get("currency", "")),
     "/api/search": lambda args: Yahoo_Finance.search_companies(args.get("q", "")),
@@ -112,36 +98,36 @@ DATA_REQUESTS = {
     "/api/profile": lambda args: Yahoo_Finance.get_profile(args.get("symbol", ""), args.get("name", "")),
     "/api/splits": lambda args: Yahoo_Finance.get_splits(args.get("symbol", "")),
     "/api/refresh": refresh,
-    "/api/spin_offs_own": lambda args: Spin_Off_Check.own_spins(),
-    "/api/spin_offs": lambda args: Spin_Off_Check.check(
+    "/api/spin_offs_own": lambda args: Portfolio.own_spins(),
+    "/api/spin_offs": lambda args: Portfolio.check_spin_offs(
         args["symbol"], args["name"], args.get("other", ""), args["since"]),
     "/api/portfolios": lambda args: Portfolio.load(),
-    "/api/descriptions": lambda args: Company_Descriptions.describe(json.loads(args.get("companies", "[]"))),
-    "/api/find": lambda args: Smart_Search.find(
+    "/api/descriptions": lambda args: Company_Search.describe(json.loads(args.get("companies", "[]"))),
+    "/api/find": lambda args: Company_Search.find(
         args.get("request", ""), json.loads(args.get("company", "{}"))),
-    "/api/competitors_ai": lambda args: Competitor_Search.ask_ai(
+    "/api/competitors_ai": lambda args: Company_Search.ask_ai_for_companies(
         args.get("request", ""), args.get("company", ""), json.loads(args.get("known", "[]")),
         args.get("base", "")),
-    "/api/cross_check": lambda args: Official_Reports.cross_check(args["symbol"], args.get("name", "")),
-    "/api/business_match": lambda args: Business_Match.compare(
+    "/api/cross_check": lambda args: Fundamentals.cross_check(args["symbol"], args.get("name", "")),
+    "/api/business_match": lambda args: Company_Search.compare_businesses(
         json.loads(args.get("company", "{}")), json.loads(args.get("base", "{}"))),
-    "/api/business_areas": lambda args: Business_Areas.get_areas(
+    "/api/business_areas": lambda args: Company_Search.get_areas(
         {"symbol": args["symbol"], "name": args.get("name", ""), "industry": args.get("industry", "")}),
-    "/api/key_dates": lambda args: Period_Analysis.find_key_dates(
+    "/api/key_dates": lambda args: Share_Price.find_key_dates(
         args.get("symbols", "").split(","), args.get("start", ""), args.get("end", ""),
         json.loads(args.get("names", "{}"))),
     "/api/explain_day": explain_day,
-    "/api/price_drivers": lambda args: Connection.calculate(
+    "/api/price_drivers": lambda args: Share_Price.calculate_drivers(
         json.loads(args.get("companies", "[]")), args.get("start", ""), args.get("end", "")),
-    "/api/connect": lambda args: Connection.connect(
+    "/api/connect": lambda args: Share_Price.connect_news(
         json.loads(args.get("companies", "[]")), args.get("start", ""), args.get("end", "")),
 }
 
 # Problems that are shown to the user in plain words
 KNOWN_PROBLEMS = (
-    Official_Reports.ReportError, Yahoo_Finance.YahooError, Competitor_Search.SearchError,
-    Local_AI.AIError, Period_Analysis.PeriodError, Portfolio.PortfolioError,
-    Interpretation.InterpretationError, Connection.ConnectionProblem)
+    Fundamentals.ReportError, Yahoo_Finance.YahooError, Company_Search.SearchError,
+    Shared.AIError, Share_Price.PeriodError, Portfolio.PortfolioError,
+    Fundamentals.InterpretationError, Share_Price.ConnectionProblem)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -161,7 +147,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "Not found"})
         args = dict(parse_qsl(url.query))
         if url.path != "/api/stop":
-            Local_AI.start_job(args.get("job", ""))
+            Shared.start_job(args.get("job", ""))
         try:
             self.send_json(200, DATA_REQUESTS[url.path](args))
         except KNOWN_PROBLEMS as error:
@@ -183,9 +169,9 @@ class RequestHandler(BaseHTTPRequestHandler):
                 return self.send_json(413, {"error": "That is too much to save at once."})
             content = json.loads(self.rfile.read(length))
             if self.path == "/api/spin_offs_checked":
-                return self.send_json(200, Spin_Off_Check.mark_checked(list(content["keys"])))
+                return self.send_json(200, Portfolio.mark_checked(list(content["keys"])))
             if self.path == "/api/spin_offs_own":
-                return self.send_json(200, Spin_Off_Check.change_spins(content))
+                return self.send_json(200, Portfolio.change_spins(content))
             self.send_json(200, Portfolio.save(content))
         except Portfolio.PortfolioError as error:
             self.send_json(409, {"error": str(error)})
@@ -228,7 +214,7 @@ def start_server():
 
 
 def main():
-    for name in ("GUI.html", "Portfolio.js", "Tax.js", "Share_Events.js", "Opulesco.svg", "Opulesco.ico"):
+    for name in ("GUI.html", "Portfolio.js", "Company_Data.json", "Opulesco.svg", "Opulesco.ico"):
         if not (FOLDER / name).exists():
             input(name + " is missing. Keep all files in the same folder. Press Enter to close.")
             return

@@ -2234,7 +2234,7 @@
         }
         return { T, V };
       }
-      // The market indexes that fit the companies, chosen by Market_Indexes.py, with their prices
+      // The market indexes that fit the companies, chosen by Compare_Growth.py, with their prices
       const indexCache = {};
       async function findIndexes() {
         if (!S.index) return [];
@@ -2438,7 +2438,7 @@
         const distance = (s) => (S.info[s]?.size ? Math.abs(Math.log(S.info[s].size / S.base.size)) : 1e9);
         S.found.sort((a, b) => distance(a) - distance(b));
       }
-      // ---- One-line descriptions of companies, by Company_Descriptions.py ----
+      // ---- One-line descriptions of companies, by Company_Search.py ----
       const about = {}; // symbol -> { text, url }, null if there is none
       const aboutLine = (s) => {
         const line = el("span", { className: "about", textContent: about[s]?.text || "" });
@@ -2606,7 +2606,7 @@
         $("note").textContent = text;
         $("note").className = bad ? "bad" : "dim";
       }
-      // ---- How much the business matches that of the base company, by Business_Match.py ----
+      // ---- How much the business matches that of the base company, by Company_Search.py ----
       // The AI needs a few seconds for each company, so this goes on in the background after a search.
       const matchBase = () =>
         S.base?.symbol
@@ -2694,7 +2694,7 @@
           if (!aiRunning.has("matchStop")) workOnQueue(1);
         }, 400);
       }
-      // ---- Pie charts: revenue by business area, by Business_Areas.py ----
+      // ---- Pie charts: revenue by business area, by Company_Search.py ----
       const areas = {}; // symbol -> answer, or null while it is loading
       async function loadAreas(s) {
         if (s in areas && !areas[s]?.retry) return;
@@ -2887,7 +2887,7 @@
         if (!$("go").disabled) search(false);
       };
       $("goAI").onclick = () => search(true);
-      // Smart_Search.py finds out what is meant. The AI is only asked if that doesn't help, or on request.
+      // Company_Search.py finds out what is meant. The AI is only asked if that doesn't help, or on request.
       async function search(more) {
         const request = (more && S.asked) || $("q").value.trim();
         if (!request) return note("Type a company, or what you are looking for.");
@@ -3202,12 +3202,12 @@
             );
           }),
         );
-        if (risk) showRisk(L); // also turns the lines into falls below the high
+        if (risk) return showRisk(L, { start, end, idx, eur }); // draws falls below the high
         shown = { L, start, end, idx, eur };
         render();
       }
       const listed = (names) => names.join(", ").replace(/, ([^,]*)$/, " and $1");
-      // Which of the companies are in the index, by Index_Members.py; filled in when the answer arrives
+      // Which of the companies are in the index, by Shared.py; filled in when the answer arrives
       const memberCache = {};
       function memberLine(index, detailed) {
         const line = el("span", { className: detailed ? "about" : "about dim" }),
@@ -3299,62 +3299,35 @@
           ...[none, open].filter(Boolean).map((text) => el("p", { className: "dim", textContent: text })),
         );
       }
-      // ---- Risk: fluctuation, falls and common movement ----
-      const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-      function deviation(a) {
-        const m = mean(a);
-        return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
-      }
-      function riskOf(t, v) {
-        const daily = v.slice(1).map((x, i) => x / v[i] - 1);
-        let high = 0, // position of the highest value so far
-          fall = 0,
-          from = 0,
-          low = 0;
-        const below = v.map((x, i) => {
-          if (x >= v[high]) high = i;
-          const d = x / v[high] - 1;
-          if (d < fall) [fall, from, low] = [d, high, i];
-          return d;
-        });
-        const back = fall < 0 ? v.findIndex((x, i) => i > low && x >= v[from]) : -1;
-        return { day: daily.length > 20 ? deviation(daily) : null, fall, from, low, back, below, t, v };
-      }
-      // Weekly changes: exchanges close at different hours, so single days don't match well
-      function weekly({ t, v }) {
-        const last = new Map();
-        t.forEach((d, i) => last.set(Math.floor((d + 3) / 7), v[i]));
-        const change = new Map();
-        for (const [week, x] of last) if (last.has(week - 1)) change.set(week, x / last.get(week - 1) - 1);
-        return change;
-      }
-      function correlation(a, b) {
-        const weeks = [...a.keys()].filter((w) => b.has(w));
-        if (weeks.length < 26) return null;
-        const x = weeks.map((w) => a.get(w)),
-          y = weeks.map((w) => b.get(w)),
-          mx = mean(x),
-          my = mean(y);
-        let xy = 0,
-          xx = 0,
-          yy = 0;
-        x.forEach((q, i) => {
-          xy += (q - mx) * (y[i] - my);
-          xx += (q - mx) ** 2;
-          yy += (y[i] - my) ** 2;
-        });
-        return xx && yy ? xy / Math.sqrt(xx * yy) : null;
-      }
+      // ---- Risk: fluctuation, falls and common movement, calculated by Risk.py ----
       const duration = (days) =>
         days < 60
           ? days + " days"
           : days < 700
             ? Math.round(days / 30.44) + " months"
             : fmt(days / 365.25, 1) + " years";
-      function showRisk(L) {
-        const all = L.map((x) => ({ s: x.s, ...riskOf(x.t, x.v) }));
-        const year = (r) => r.day * Math.sqrt(252),
-          cell = (big, small = "") => el("td", {}, big, el("div", { className: "dim", textContent: small }));
+      async function showRisk(L, period) {
+        const me = run,
+          items = L.map((x) => ({ symbol: x.s, dividends: S.div && !x.index }));
+        let answer;
+        try {
+          answer = await api(
+            "/api/risk?" +
+              new URLSearchParams({
+                items: JSON.stringify(items),
+                start: period.start,
+                end: period.end,
+                euro: period.eur ? 1 : "",
+              }),
+          );
+        } catch (e) {
+          if (me === run) $("err").textContent = e.message;
+          return;
+        }
+        if (me !== run) return;
+        const all = answer.companies.map((r) => ({ ...r, s: r.symbol, t: r.days, v: r.values }));
+        const cell = (big, small = "") =>
+          el("td", {}, big, el("div", { className: "dim", textContent: small }));
         $("rTable").replaceChildren(
           el(
             "thead",
@@ -3375,11 +3348,11 @@
                 "tr",
                 {},
                 el("td", {}, swatch(r.s), " " + nameOf(r.s)),
-                cell(r.day == null ? "–" : fmt(year(r) * 100, 1) + "%"),
+                cell(r.day == null ? "–" : fmt(r.year * 100, 1) + "%"),
                 cell(pct(r.fall), r.fall < 0 ? `${nice(r.t[r.from])} to ${nice(r.t[r.low])}` : ""),
                 r.fall === 0
                   ? cell("–")
-                  : r.back > 0
+                  : r.back != null
                     ? cell(duration(r.t[r.back] - r.t[r.low]), "back at the old high on " + nice(r.t[r.back]))
                     : cell("not yet", duration(r.t.at(-1) - r.t[r.low]) + " since the low"),
                 cell(pct(r.below.at(-1))),
@@ -3405,7 +3378,7 @@
                   "div",
                   { className: "eq" },
                   `Typical daily change × √252 trading days. ${shortName(r.s)}: ${fmt(r.day * 100)}% × ${fmt(Math.sqrt(252))} = `,
-                  el("b", { textContent: fmt(year(r) * 100, 1) + "%" }),
+                  el("b", { textContent: fmt(r.year * 100, 1) + "%" }),
                 ),
               ]),
           title("Largest fall"),
@@ -3443,23 +3416,23 @@
           }),
         );
         $("rHow").open = open;
-        showPairs(all);
+        showPairs(all, answer.correlations);
         L.forEach((x, i) => {
           const { fall, low, back, below } = all[i];
+          x.t = all[i].t;
           x.v = below.map((d) => 100 + d * 100);
           // From the low of the largest fall to the old high, or to today's value if it isn't back there yet
-          if (fall < 0 && !x.index)
-            x.recovery = { low, end: back > 0 ? back : x.t.length - 1, done: back > 0 };
+          if (fall < 0 && !x.index) x.recovery = { low, end: back ?? below.length - 1, done: back != null };
         });
+        shown = { L, ...period };
+        render();
       }
-      function showPairs(all) {
+      function showPairs(all, grid) {
         if (all.length < 2) {
           $("rPairs").textContent = "Add another company or tick Show index to compare the movements.";
           return;
         }
-        const changes = all.map(weekly),
-          grid = all.map((_, i) => all.map((_, k) => (i === k ? null : correlation(changes[i], changes[k])))),
-          pairs = grid
+        const pairs = grid
             .flatMap((row, i) => row.map((c, k) => ({ c, i, k })))
             .filter((p) => p.k > p.i && p.c != null),
           both = (p) => shortName(all[p.i].s) + " and " + shortName(all[p.k].s) + " (" + fmt(p.c) + ")";
@@ -3779,7 +3752,7 @@
         drag?.box.remove();
         drag = null;
       };
-      // ---- Explaining the selected period (Period_Analysis.py) ----
+      // ---- Explaining the selected period (Share_Price.py) ----
       let selection = 0, // counts selections, so that late answers are ignored
         period = null;
       const companies = () => [S.main, ...S.sel].join();
@@ -3956,7 +3929,7 @@
         $("whyNote").textContent = "Done. The AI suggests likely reasons from headlines; check the sources.";
         explaining.end(job);
       };
-      // News and key figures together, by Connection.py. Reads the news first if that is still missing.
+      // News and key figures together, by Share_Price.py. Reads the news first if that is still missing.
       $("whyLink").onclick = async () => {
         const job = explaining.start(),
           start = isoDay(pick.a),
@@ -4648,7 +4621,7 @@
         drawMap(on);
         checkNumbers(on);
       }
-      // ---- Yahoo's numbers compared with official filings, by Official_Reports.py ----
+      // ---- Yahoo's numbers compared with official filings, by Fundamentals.py ----
       const checks = {}; // symbol -> answer, or { problem }
       async function checkNumbers(on) {
         showChecks(on);
@@ -4763,7 +4736,7 @@
       }
       let lastFund = [];
       const aiTexts = {}; // finished interpretations, by companies
-      // ---- Questions to the AI (Interpretation.py) ----
+      // ---- Questions to the AI (Fundamentals.py) ----
       const talks = {}; // questions and answers, by companies
       // How the figures may be called in a question
       const WORDS = {
@@ -5076,7 +5049,7 @@
       }
       const ROUGH_NOTE =
         "For banks and insurers this is only a rough value. Much of their cash and debt comes from customers, so cash flow, debt and operating profit don't mean the same as in other companies. The AI leaves these values out.";
-      // ---- Solvency and combined ratio, by Insurance_Figures.py ----
+      // ---- Solvency and combined ratio, by Fundamentals.py ----
       const INSURANCE = [
         {
           key: "solvency",
@@ -5524,9 +5497,8 @@
         drawMap(lastFund);
       });
       fro.observe($("fTrend"));
-      // ---- Scenarios: price = profit per share x P/E, with the user's own assumptions ----
+      // ---- Scenarios: price = profit per share x P/E, with the user's own assumptions, by Scenarios.py ----
       const CASES = ["Pessimistic", "Middle", "Optimistic"];
-      const GROWTH = [0, 5, 10]; // suggested profit growth in % a year, the same for every company
       let scene = null; // the company shown in the Scenarios view, with everything known about it
       async function showScenarios(me, on) {
         $("msg").textContent = "Loading prices and accounts…";
@@ -5551,32 +5523,29 @@
           ...have.map((s) => el("option", { value: s, textContent: shortName(s), selected: s === pick })),
         );
         $("sPickBox").hidden = have.length < 2;
-        openScene(pick);
+        await openScene(pick);
       }
-      function openScene(s) {
-        const eur = S.fx && !!series(s, false, true),
+      async function openScene(s) {
+        const me = run,
+          eur = S.fx && !!series(s, false, true),
           { T, V } = series(s, false, eur),
-          from = Math.max(0, at(T, T.at(-1) - 5 * 365)),
-          logs = V.slice(from + 1).map((v, i) => Math.log(v / V[from + i])),
-          a = accounts[s],
-          pe = a && isNumber(a.now.pe) && a.now.pe > 0 ? a.now.pe : null,
-          price = V.at(-1);
-        scene = {
-          s,
-          T,
-          V,
-          price,
-          pe,
-          currency: eur ? "EUR" : data[s].currency,
-          eps: pe && price / pe, // in the currency of the price
-          // Trading days per year from the data itself, so it also fits other calendars
-          swing:
-            logs.length > 60
-              ? deviation(logs) * Math.sqrt((logs.length / (T.at(-1) - T[from])) * 365.25)
-              : null,
-          since: T[from],
-        };
-        if (pe) scene.suggested = { growth: GROWTH, ...peRange(a, pe) };
+          a = accounts[s];
+        let start;
+        try {
+          start = await api(
+            "/api/scenario_start?" +
+              new URLSearchParams({
+                ...{ symbol: s, name: nameOf(s), industry: S.info[s]?.industry || "" },
+                euro: eur ? 1 : "",
+              }),
+          );
+        } catch (e) {
+          if (me === run) $("err").textContent = e.message;
+          return;
+        }
+        if (me !== run || $("sPick").value !== s) return;
+        scene = { s, T, V, currency: eur ? "EUR" : data[s].currency, cases: [], ...start };
+        const { pe } = scene;
         $("sub").textContent =
           `${nameOf(s)}: what the share could be worth if your assumptions come true. Not a forecast, and no investment advice.`;
         $("sYears").value = S.ahead;
@@ -5590,16 +5559,7 @@
             (a?.notes.find((x) => x.includes("certificates")) ||
               "The company made a loss, or Yahoo has no accounts for it.");
         if (pe) buildForm(a);
-        updateScene();
-      }
-      // Suggested P/E: today's in the middle, beside it the lowest and highest of the past years,
-      // but at least 20% and at most 50% away from today's
-      function peRange(a, now) {
-        const past = a.years.filter((y) => isNumber(y.pe) && y.pe > 0),
-          list = past.map((y) => y.pe),
-          low = Math.min(now * 0.8, Math.max(now * 0.5, Math.min(...list))),
-          high = Math.max(now * 1.2, Math.min(now * 1.5, Math.max(...list, 0)));
-        return { pe: [low, now, high].map((x) => +x.toFixed(1)), basis: past[0]?.date.slice(0, 4) || "" };
+        return updateScene();
       }
       function buildForm(a) {
         const { s, suggested } = scene,
@@ -5682,33 +5642,44 @@
         isNumber($(id).valueAsNumber) &&
         !isNaN($(id).valueAsNumber);
       // Work out everything from the fields, without rebuilding them (the user may be typing)
-      function updateScene() {
-        const { s, price, pe, eps, swing, currency, T } = scene,
+      let sceneRun = 0;
+      async function updateScene() {
+        const now = scene,
+          { price, pe, eps, swing, currency, T } = scene,
+          me = ++sceneRun,
           n = S.ahead,
           money = (x) => fmt(x) + " " + currency,
-          end = new Date(T.at(-1) * DAY);
+          end = new Date(T.at(-1) * DAY),
+          entries = CASES.map((_, i) => {
+            const fields = ["growth", "pe"].map((name) => $("sForm").querySelector(`[name="${name + i}"]`));
+            return pe &&
+              fields.every((x) => (x.validity.valid || x.validity.stepMismatch) && !isNaN(x.valueAsNumber))
+              ? { growth: fields[0].valueAsNumber, pe: fields[1].valueAsNumber }
+              : null;
+          }),
+          request = { price, pe, eps, swing, years: n, cases: entries };
+        request.wish = useful("sWant") ? $("sWant").valueAsNumber : null;
+        let answer;
+        try {
+          answer = await api("/api/scenario?" + new URLSearchParams({ request: JSON.stringify(request) }));
+        } catch (e) {
+          if (me === sceneRun) $("err").textContent = e.message;
+          return;
+        }
+        if (me !== sceneRun || now !== scene) return; // something newer was entered meanwhile
         end.setUTCFullYear(end.getUTCFullYear() + n);
         scene.end = end / DAY;
-        scene.cases = [];
+        scene.cases = answer.cases.flatMap((c, i) => (c ? [{ name: CASES[i], ...c }] : []));
         if (pe) {
-          const field = (name) => $("sForm").querySelector(`[name="${name}"]`);
           $("sWhen").textContent = `Price in ${n} year${n > 1 ? "s" : ""}`;
-          CASES.forEach((name, i) => {
-            const [g, p] = [field("growth" + i), field("pe" + i)],
-              ok = [g, p].every(
-                (x) => (x.validity.valid || x.validity.stepMismatch) && !isNaN(x.valueAsNumber),
-              ),
-              growth = g.valueAsNumber / 100,
-              target = eps * (1 + growth) ** n * p.valueAsNumber;
-            $("sPrice" + i).textContent = ok ? money(target) : "–";
-            $("sTotal" + i).textContent = ok ? pct(target / price - 1) : "check the entry";
-            $("sYear" + i).textContent = ok ? pct((target / price) ** (1 / n) - 1) : "–";
-            if (ok) scene.cases.push({ name, growth, pe: p.valueAsNumber, target });
+          answer.cases.forEach((c, i) => {
+            $("sPrice" + i).textContent = c ? money(c.target) : "–";
+            $("sTotal" + i).textContent = c ? pct(c.total) : "check the entry";
+            $("sYear" + i).textContent = c ? pct(c.yearly) : "–";
           });
-          expectation();
+          expectation(answer.need);
         }
-        const low = swing && price * Math.exp(-swing * Math.sqrt(n)),
-          high = swing && price * Math.exp(swing * Math.sqrt(n));
+        const { low, high } = answer;
         $("sBand").textContent = swing
           ? `Shaded: the range from past fluctuation (${fmt(swing * 100, 1)}% a year since ${nice(scene.since)}). In ${n} year${n > 1 ? "s" : ""} it reaches from ${money(low)} to ${money(high)}. In about one of three cases, the price would end outside it. It assumes neither a rise nor a fall.`
           : "There are too few prices for a range from past fluctuation.";
@@ -5716,25 +5687,21 @@
         drawScene();
       }
       // Turned around: which profit does a wished price need, for each P/E at the end?
-      function expectation() {
-        const { s, price, pe, eps, currency, cases } = scene,
+      function expectation(need) {
+        const { s, price, pe, eps, currency } = scene,
           n = S.ahead;
         scene.need = null;
-        if (!cases.length || !useful("sWant")) {
+        if (!need) {
           $("sExpect").textContent = "Check the entries first.";
           return;
         }
-        const want = $("sWant").valueAsNumber / 100,
-          target = price * (1 + want) ** n,
+        const { wish: want, target, rows } = need,
           span = n > 1 ? " a year" : "",
           past = accounts[s].now.eps_growth,
           money = (x) => `${fmt(x)} ${currency}`,
           text = (...parts) => el("p", {}, ...parts),
           bold = (t) => el("b", { textContent: t }),
           step = (t) => el("h4", { textContent: t }),
-          rows = cases
-            .map((c) => ({ ...c, needed: target / c.pe, growth: (1 + want) * (pe / c.pe) ** (1 / n) - 1 }))
-            .sort((a, b) => a.pe - b.pe),
           mood = (c) => {
             const x = c.pe / pe;
             return x < 0.7
@@ -5820,7 +5787,7 @@
                     {},
                     el("td", {}, `${mood(c)}: ${fmt(c.pe, 1)}`),
                     el("td", { textContent: money(c.needed) }),
-                    el("td", { textContent: pct(c.needed / eps - 1) }),
+                    el("td", { textContent: pct(c.change) }),
                     ...(n > 1 ? [el("td", { textContent: pct(c.growth) })] : []),
                   ),
                 ),

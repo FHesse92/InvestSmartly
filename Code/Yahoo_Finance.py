@@ -2,6 +2,7 @@
 
 get_price_history(symbol)   daily share prices, e.g. "ALV.DE"
 get_financials(symbol)      numbers from annual and quarterly reports
+get_series(symbol, ...)     days and prices, with dividends or in euros if wanted
 get_euro_rate(currency)     daily exchange rate, e.g. "USD" = dollars per euro
 search_companies(text)      companies matching a name or an ISIN, with funds=True also ETFs and funds
 find_company(name, ticker)  the main listing of one company, or None
@@ -21,10 +22,12 @@ import json
 import re
 import time
 import unicodedata
-from pathlib import Path
+from bisect import bisect_right
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
+
+import Shared
 
 BASE_URL = "https://query1.finance.yahoo.com"
 TIMEOUT_SECONDS = 25
@@ -59,11 +62,9 @@ BALANCES = (
 
 _cache = {}
 
-KNOWN_FILE = Path(__file__).with_name("Known_Companies.json")
 COMPANY_SECONDS = 90 * SECONDS_PER_DAY
 SHARES_SECONDS = 14 * SECONDS_PER_DAY
-_known = {}  # "company ALV.DE" or "shares ALV.DE" -> {"time": ..., "value": ...}
-_new_entries = []
+_new_entries = []  # since the memory was saved the last time
 
 
 class YahooError(Exception):
@@ -80,7 +81,7 @@ def get_price_history(symbol):
     dividends  [day, amount per share], the day from which buyers no longer get the dividend;
                amounts from before a share split are converted to today's shares
     splits     [day, new shares, old shares], for example [day, 11, 10] for one free share for every ten.
-               Odd ratios such as 1128:1000 are spin-offs, see Share_Events.js. All prices are already
+               Odd ratios such as 1128:1000 are spin-offs, see Portfolio.js. All prices are already
                converted to today's shares
     """
     if not re.fullmatch(r"[A-Za-z0-9.^=&-]{1,20}", symbol):
@@ -160,6 +161,18 @@ def get_financials(symbol):
     return result
 
 
+def get_series(symbol, dividends=False, euro=False):
+    """The days and prices of a share, as the browser shows them: with dividends reinvested, in euros, or both."""
+    history = get_price_history(symbol)
+    days, prices = history["days"], history["adjusted" if dividends else "close"]
+    if not euro or history["currency"] == "EUR":
+        return days, prices
+    rate = get_euro_rate(history["currency"])
+    found = [(day, price, bisect_right(rate["days"], day) - 1) for day, price in zip(days, prices)]
+    found = [(day, price / rate["close"][i]) for day, price, i in found if i >= 0]
+    return [day for day, _ in found], [price for _, price in found]
+
+
 def get_euro_rate(currency):
     """Return how much of a currency one euro bought, day by day."""
     if not re.fullmatch(r"[A-Z]{3}", currency):
@@ -221,7 +234,7 @@ def get_profile(symbol, name):
 
     listings are the symbols of the same company at main exchanges, the most traded one first. Yahoo doesn't
     know the sector for every listing, so it is taken from another one if necessary. american is the symbol in the
-    USA, even if it is hardly traded there. Spin_Off_Check.py compares its prices.
+    USA, even if it is hardly traded there. Portfolio.py compares its prices.
     """
     def ask():
         words = key_words(name)
@@ -285,8 +298,9 @@ def _splits(result):
 def forget():
     """Forget all answers of Yahoo that can change, so that the next request asks again."""
     _cache.clear()
-    for key in [key for key in list(_known) if key.startswith("profile ")]:
-        _known.pop(key, None)
+    known = Shared.memory("companies")
+    for key in [key for key in list(known) if key.startswith("profile ")]:
+        known.pop(key, None)
 
 
 def get_share_count(symbol):
@@ -326,22 +340,13 @@ def get_latest_prices(symbols):
 
 
 def _remembered(key, seconds, ask):
-    """Answers that hardly ever change are kept in Known_Companies.json."""
-    if not _known:
-        _load_known_companies()
-    entry = _known.get(key)
-    if not entry or time.time() - entry["time"] > seconds:
-        entry = _known[key] = {"time": time.time(), "value": ask()}
+    """Answers that hardly ever change are kept in the program's memory, see Shared.py."""
+    known = Shared.memory("companies")  # "company ALV.DE" or "shares ALV.DE" -> {"time": ..., "value": ...}
+    entry = known.get(key)
+    if not entry or not entry["value"] or time.time() - entry["time"] > seconds:
+        entry = known[key] = {"time": time.time(), "value": ask()}
         _new_entries.append(key)
     return entry["value"]
-
-
-def _load_known_companies():
-    try:
-        with open(KNOWN_FILE, encoding="utf-8") as file:
-            _known.update({key: entry for key, entry in json.load(file).items() if entry["time"] and entry["value"]})
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass  # the file is only a memory: without it, Yahoo is asked again
 
 
 def save_known_companies():
@@ -349,11 +354,9 @@ def save_known_companies():
         return
     _new_entries.clear()
     try:
-        with open(KNOWN_FILE, "w", encoding="utf-8") as file:
-            json.dump({key: entry for key, entry in list(_known.items()) if entry["value"]},
-                      file, ensure_ascii=False)
+        Shared.save_memory()
     except OSError:
-        pass
+        pass  # without it, Yahoo is asked again next time
 
 
 def find_company(name, ticker=""):

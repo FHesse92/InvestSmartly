@@ -1,14 +1,21 @@
-"""Chooses the stock market index that companies are best compared with.
+"""The tab "Compare growth": the stock market index that the companies are compared with.
 
-choose(companies)   returns {"indexes": [the fitting ones, each with a short explanation],
-                    "without": [symbols of companies in no index], "unsure": [symbols that couldn't be checked]}
-
-companies = [{"symbol": ..., "name": ...}, ...]
-
-Each company gets only the largest index that contains it, according to Index_Members.py.
-If it is in none, no index is shown for it.
+The curves themselves are drawn in GUI.html, from the prices of Yahoo_Finance.py.
 """
-import Index_Members
+
+
+import Shared
+
+# ========== Choice of the index =================================================================================
+# Chooses the stock market index that companies are best compared with.
+#
+# choose_indexes(companies)   returns {"indexes": [the fitting ones, each with a short explanation],
+#                     "without": [symbols of companies in no index], "unsure": [symbols that couldn't be checked]}
+#
+# companies = [{"symbol": ..., "name": ...}, ...]
+#
+# Each company gets only the largest index that contains it, according to Shared.py.
+# If it is in none, no index is shown for it.
 
 # id: name, Yahoo symbol without dividends, symbol with dividends (if Yahoo has it), country, explanation
 INDEXES = {
@@ -51,11 +58,11 @@ INDEXES = {
 BY_NAME = {data[0]: index for index, data in INDEXES.items()}
 
 
-def choose(companies):
+def choose_indexes(companies):
     """"symbols" says which companies an index was chosen for. All of them are members."""
     chosen, without, unsure = {}, [], []
     for company in companies:
-        name, sure = Index_Members.find_largest(company)
+        name, sure = Shared.find_largest(company)
         if name:
             chosen.setdefault(BY_NAME[name], []).append(company["symbol"])
         elif sure:
